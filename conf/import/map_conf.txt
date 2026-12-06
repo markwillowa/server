@@ -1,0 +1,35 @@
+// Interserver communication passwords, set in account.txt (or equiv.) (Configured in conf/map_athena.conf)
+userid: s1
+passwd: p1
+
+// Character Server IP
+// The map server connects to the character server using this IP address.
+// NOTE: This is useful when you are running behind a firewall or are on
+// a machine with multiple interfaces.
+char_ip: 127.0.0.1
+
+// Map Server IP
+// The IP address which clients will use to connect.
+// Set this to what your server's public IP address is.
+map_ip: 127.0.0.1
+
+// Message of the day file, when a character logs on, this message is displayed.
+motd_txt: conf/import/motd.txt
+
+// Enable Sograt Fields Pre-Satan Morroc
+map: moc_fild04
+map: moc_fild05
+map: moc_fild06
+map: moc_fild08
+map: moc_fild09
+map: moc_fild10
+map: moc_fild14
+map: moc_fild15
+
+// Custom Main Town (Aegis)
+map: aegis
+map: aegis_guild
+map: aegis_pvp
+map: aegis_store
+map: aegis_trade
+map: aegis_works

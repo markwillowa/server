@@ -1,0 +1,40 @@
+Header:
+  Type: PLAYER_GROUP_DB
+  Version: 1
+
+Body:
+  - Id: 0
+    # group 0 is the default group for every new account
+    Name: Player
+    Level: 0
+    Commands:
+      #### Informational Commands ###
+      commands: true
+      help: true
+      rates: true
+      uptime: true
+      exp: true
+      mobinfo: true
+      iteminfo: true
+      whodrops: true
+      whereis: true
+      time: true
+      hominfo: true
+      homstats: true
+      #### Feature Commands ###
+      noks: true
+      autoloot: true
+      alootid: true
+      autoloottype: true
+      go: true
+      load: true
+      refresh: true
+      storage: true
+      gstorage: true
+      users: true
+      ### PvP Commands ###
+      duel: true
+      invite: true
+      accept: true
+      reject: true
+      leave: true

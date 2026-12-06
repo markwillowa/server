@@ -1,0 +1,277 @@
+//////////////////////////////
+// battle.conf
+//////////////////////////////
+// Should ammo be unequipped when unequipping a weapon?
+// Official behavior is "yes".
+ammo_unequip: no
+
+// Should a suitable weapon be equipped when equipping ammo?
+// Official behavior is "yes".
+ammo_check_weapon: no
+
+
+
+//////////////////////////////
+// client.conf
+//////////////////////////////
+// Valid range of dyes and styles on the client.
+min_hair_style: 1
+max_hair_style: 99
+min_hair_color: 1
+max_hair_color: 127
+min_cloth_color: 1
+max_cloth_color: 699
+
+// Show rAthena version to users when the login?
+display_version: no
+
+
+
+//////////////////////////////
+// drops.conf
+//////////////////////////////
+// Common items (1000x)
+item_rate_common: 100000
+item_rate_common_boss: 100000
+item_rate_common_mvp: 100000
+
+// Healing items (1000x)
+item_rate_heal: 100000
+item_rate_heal_boss: 100000
+item_rate_heal_mvp: 100000
+
+// Usable items (1000x)
+item_rate_use: 100000
+item_rate_use_boss: 100000
+item_rate_use_mvp: 100000
+
+// Equipment (1000x)
+item_rate_equip: 100000
+item_rate_equip_boss: 100000
+item_rate_equip_mvp: 100000
+
+// Cards (100x = 1% for 0.01% base cards)
+item_rate_card: 10000
+item_rate_card_boss: 10000
+item_rate_card_mvp: 10000
+
+// MVP, AddDrop, Item Group, Treasure Box drops (1000x)
+item_rate_mvp: 100000
+item_rate_adddrop: 100000
+item_group_rate: 100000
+item_rate_treasure: 100000
+
+
+
+//////////////////////////////
+// exp.conf
+//////////////////////////////
+// Rate at which exp. is given. (1000x)
+base_exp_rate: 100000
+job_exp_rate: 100000
+
+
+
+//////////////////////////////
+// feature.conf
+//////////////////////////////
+// Search stores (Note 1)
+// Requires: 2010-08-03aRagexeRE or later
+feature.search_stores: off
+
+// Banking (Note 1)
+// Requires: 2013-07-24aRagexe or later
+feature.banking: off
+
+// Battlegrounds queue interface. Makes it possible to queue for a battleground anywhere using the battle menu.
+// Requires: 2012-04-10aRagexe or later
+feature.bgqueue: off
+
+// Roulette (Note 1)
+// Requires: 2014-10-22bRagexe or later
+feature.roulette: off
+
+// Achievement (Note 1)
+// Requires: 2015-05-13aRagexe or later
+feature.achievement: off
+
+// Refine UI (Note 1)
+// Requires: 2016-10-12aRagexeRE or later
+feature.refineui: off
+
+// Equipment Switch (Note 1)
+// Requires: 2017-02-08bRagexeRE or later
+feature.equipswitch: off
+
+// Pet evolution (Note 1)
+// Requires: 2014-10-08aRagexe or later
+feature.petevolution: off
+
+// Automatic Pet Feeding (Note 1)
+// Requires: 2014-10-08aRagexe or later
+feature.petautofeed: off
+
+// Homunculus Autofeeding (Note 1)
+// Requires: 2017-09-20bRagexeRE or later
+feature.homunculus_autofeed: off
+
+// Attendance System (Note 1)
+// Requires: 2018-03-07bRagexeRE or later
+feature.attendance: off
+
+// Private Airship System (Note 1)
+// Requires: 2018-03-21aRagexeRE or later
+feature.privateairship: off
+
+// Barter Shop System (Note 1)
+// Requires: 2019-01-16RagexeRE or later
+feature.barter: off
+
+// Extended Barter Shop System (Note 1)
+// Requires: 2019-11-06RagexeRE or later
+feature.barter_extended: off
+
+// Itemlink System on informational related commands (Note 1)
+// Requires: 2015-11-04Ragexe or later
+feature.itemlink: off
+
+// Itemlink Icons on NPC messages (Note 1)
+// Generates an itemicon string for an item and can be used for NPC's mes command.
+// Requires: 2023-03-02 or later
+feature.mesitemicon: off
+
+// Stylist UI (Note 1)
+// Requires: 2015-11-04 or later
+feature.stylist: off
+
+
+
+//////////////////////////////
+// guild.conf
+//////////////////////////////
+// Maximum tax limit on a guild member.
+guild_exp_limit: 99
+
+
+
+//////////////////////////////
+// homunc.conf
+//////////////////////////////
+// Should the cooldown or aftercast delay of homunculi skills be reset when
+// the homunculus is vaporized?
+// Default on official servers: yes for Pre-renewal, no for Renewal
+hom_delay_reset_vaporize: yes
+
+// Should the cooldown or aftercast delay of homunculi skills be reset when
+// warping or changing maps?
+// Default on official servers: yes for Pre-renewal, no for Renewal
+hom_delay_reset_warp: yes
+
+// Can you name a homunculus more then once? (Note 1)
+hom_rename: yes
+
+
+
+//////////////////////////////
+// items.conf
+//////////////////////////////
+// How much time must pass between cash food uses? Default: 60000 (1 min)
+cashfood_use_interval: 0
+
+
+
+//////////////////////////////
+// monster.conf
+//////////////////////////////
+// Display some mob info next to their name? (add as needed)
+// (does not works on guardian or Emperium)
+// 1: Display mob HP (Hp/MaxHp format)
+// 2: Display mob HP (Percent of full life format)
+// 4: Display mob's level
+show_mob_info: 2
+
+
+
+//////////////////////////////
+// pet.conf
+//////////////////////////////
+
+// Can you name a pet more then once? (Note 1)
+pet_rename: yes
+
+
+
+//////////////////////////////
+// player.conf
+//////////////////////////////
+// The maximum weight for a character to carry when the character stops healing naturally. (in %)
+// For renewal: Requires client 20171025 or newer to display properly
+natural_heal_weight_rate: 70
+
+// Prevent logout of players after being hit for how long (in ms, 0 disables)?
+prevent_logout: 5000
+
+
+
+//////////////////////////////
+// skill.conf
+//////////////////////////////
+// Grandcross Settings (Don't mess with these)
+// Officially, Grand Cross has four damage waves, but each cell will stop
+// dealing damage on the next wave after it already dealt at least 3 hits.
+// A moving monster can take up to 4 hits, while a stack of monsters may only
+// take 1-3 hits.
+// Set this to yes if you want all waves to deal damage to all targets.
+// Hint: If you want to reduce the number of waves, you need to reduce the
+// duration of the skill (e.g. to 800ms for three damage waves).
+gx_allhit: yes
+
+// Allows players to skip menu when casting Teleport level 1
+// Menu contains two options. "Random" and "Cancel"
+skip_teleport_lv1_menu: yes
+
+// Does using bow to do a backstab give a 50% damage penalty? (Note 1)
+backstab_bow_penalty: no
+
+// Allow use of SG skills without proper day (Sun/Moon/Star) ?
+allow_skill_without_day: yes
+
+// Allow use of ES-type magic on players?
+allow_es_magic_player: yes
+
+// Trap Multi Trigger (Note 1)
+// Until episode 11.2, traps would trigger for each unit on them within the same interval
+// Enable this if you want to restore this old behavior
+// This setting is only recommended for pre-renewal as traps deal a lot more damage in renewal
+multi_trigger_trap: yes
+
+// Area of Bowling Bash chain reaction (pre-renewal only)
+// 0: Use official gutter line system
+// 1: Gutter line system without demi gutter bug
+// 2-20: Area around caster (2 = 5x5, 3 = 7x7, 4 = 9x9, ..., 20 = 41x41)
+// Note: If you knock the target out of the area it will only be hit once and won't do splash damage
+bowling_bash_area: 1
+
+// Is the knockback direction for Cart Revolution always West? (Note 1)
+// On official servers it will knock the target always to the West. If disabled it will knock the target backwards.
+cart_revo_knockback: no
+
+// Should the song buff icon show the real duration? (Note 1)
+// If no, it will always show as infinite. 
+// If yes, whenever the buff switches from infinite to finite or vice-versa, the icon will be updated.
+// Please note that on renewal clients, refreshing the icon also shows the buff animation again.
+refresh_song_icon: yes
+
+// EDP setting: (Note 3)
+// When switching/unequipping a right hand weapon, should EDP be removed? EDP can't be used with bare hand.
+// 0: Disabled (rAthena legacy and pre-renewal behavior).
+// 1: Enabled on pre-renewal.
+// 2: Enabled on renewal.
+// 3: 1+2
+switch_remove_edp: 0
+
+// Fix Oridecon Research? (Note 1)
+// Oridecon Research was supposed to increase the success chance when crafting level 3 weapons.
+// However, officially it was never implemented and does nothing.
+// If you set this to "yes", Oridecon Research grants a 1% success chance bonus per level.
+oridecon_research_fix: yes

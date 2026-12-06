@@ -1,0 +1,47 @@
+Header:
+  Type: MOB_SUMMONABLE_DB
+  Version: 1
+
+Body:
+  - Group: BLOODY_DEAD_BRANCH
+    Summon:
+      - Mob: MOROCC_
+        Rate: 500000
+      - Mob: B_SEYREN
+        Rate: 500000
+      - Mob: B_EREMES
+        Rate: 500000
+      - Mob: B_HARWORD
+        Rate: 500000
+      - Mob: B_MAGALETA
+        Rate: 500000
+      - Mob: B_SHECIL
+        Rate: 500000
+      - Mob: B_KATRINN
+        Rate: 500000
+      - Mob: B_KATRINN
+        Rate: 500000
+      - Mob: B_KATRINN
+        Rate: 500000
+      - Mob: NAGHT_SIEGER
+        Rate: 500000
+      - Mob: HARDROCK_MOMMOTH
+        Rate: 500000
+      - Mob: TENDRILRION
+        Rate: 500000
+      - Mob: BOITATA
+        Rate: 500000
+  - Group: Branch_Of_Dead_Tree
+    Summon:
+      - Mob: IARA
+        Rate: 71428
+      - Mob: PIRANHA
+        Rate: 71428
+      - Mob: HEADLESS_MULE
+        Rate: 71428
+      - Mob: JAGUAR
+        Rate: 71428
+      - Mob: TOUCAN
+        Rate: 71428
+      - Mob: CURUPIRA
+        Rate: 71428

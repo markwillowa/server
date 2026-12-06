@@ -1,0 +1,16 @@
+Header:
+  Type: SKILL_DB
+  Version: 4
+
+Body:
+  # Fix Grand Cross wave to 3 times
+  - Id: 254
+    Duration1: 800
+
+  # Guild Storage
+  - Id: 10016
+    Name: GD_GUILD_STORAGE
+    Description: Guild Storage Expansion
+    MaxLevel: 5
+    Flags:
+      IsGuild: true

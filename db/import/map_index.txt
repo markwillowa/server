@@ -1,0 +1,6 @@
+aegis
+aegis_guild
+aegis_pvp
+aegis_store
+aegis_trade
+aegis_works

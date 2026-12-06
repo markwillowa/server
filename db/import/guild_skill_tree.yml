@@ -1,0 +1,8 @@
+Header:
+  Type: GUILD_SKILL_TREE_DB
+  Version: 1
+
+Body:
+  # Enable Guild Storage
+  - Id: GD_GUILD_STORAGE
+    MaxLevel: 5

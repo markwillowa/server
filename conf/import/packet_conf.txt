@@ -1,0 +1,3 @@
+// If IP's are checked when connecting.
+// This also enables DDoS protection.
+enable_ip_rules: no

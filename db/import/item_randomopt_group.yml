@@ -1,0 +1,428 @@
+Header:
+  Type: RANDOM_OPTION_GROUP
+  Version: 1
+
+Body:
+##### HEADGEAR / ARMOR #####
+  - Id: 1
+    Group: HEADGEAR_ARMOR_OPTION
+    Slots:
+      - Slot: 1
+        Options:
+          - Option: VAR_STRAMOUNT
+            MinValue: 1
+            MaxValue: 3
+            Chance: 1
+          - Option: VAR_AGIAMOUNT
+            MinValue: 1
+            MaxValue: 3
+            Chance: 1
+          - Option: VAR_VITAMOUNT
+            MinValue: 1
+            MaxValue: 3
+            Chance: 1
+          - Option: VAR_INTAMOUNT
+            MinValue: 1
+            MaxValue: 3
+            Chance: 1
+          - Option: VAR_DEXAMOUNT
+            MinValue: 1
+            MaxValue: 3
+            Chance: 1
+          - Option: VAR_LUKAMOUNT
+            MinValue: 1
+            MaxValue: 3
+            Chance: 1
+
+    MaxRandom: 5
+    Random:
+      - Option: VAR_MAXHPAMOUNT
+        MinValue: 100
+        MaxValue: 500
+        Chance: 5000
+      - Option: VAR_MAXSPAMOUNT
+        MinValue: 10
+        MaxValue: 50
+        Chance: 5000
+      - Option: VAR_ITEMDEFPOWER
+        MinValue: 1
+        MaxValue: 3
+        Chance: 5000
+      - Option: VAR_MDEFPOWER
+        MinValue: 1
+        MaxValue: 3
+        Chance: 5000
+      - Option: ATTR_TOLERACE_ALLBUTNOTHING
+        MinValue: 1
+        MaxValue: 3
+        Chance: 5000
+      - Option: ATTR_TOLERACE_NOTHING
+        MinValue: 1
+        MaxValue: 3
+        Chance: 5000
+      - Option: VAR_AVOIDSUCCESSVALUE
+        MinValue: 5
+        MaxValue: 10
+        Chance: 5000
+      - Option: VAR_PLUSAVOIDSUCCESSVALUE
+        MinValue: 1
+        MaxValue: 3
+        Chance: 5000
+
+
+
+##### GARMENT / FOOTGEAR  #####
+  - Id: 2
+    Group: GARMENT_FOOTGEAR_OPTION
+    Slots:
+      - Slot: 1
+        Options:
+          - Option: VAR_STRAMOUNT
+            MinValue: 1
+            MaxValue: 3
+            Chance: 1
+          - Option: VAR_AGIAMOUNT
+            MinValue: 1
+            MaxValue: 3
+            Chance: 1
+          - Option: VAR_VITAMOUNT
+            MinValue: 1
+            MaxValue: 3
+            Chance: 1
+          - Option: VAR_INTAMOUNT
+            MinValue: 1
+            MaxValue: 3
+            Chance: 1
+          - Option: VAR_DEXAMOUNT
+            MinValue: 1
+            MaxValue: 3
+            Chance: 1
+          - Option: VAR_LUKAMOUNT
+            MinValue: 1
+            MaxValue: 3
+            Chance: 1
+
+    MaxRandom: 5
+    Random:
+      - Option: VAR_MAXHPAMOUNT
+        MinValue: 100
+        MaxValue: 500
+        Chance: 5000
+      - Option: VAR_MAXSPAMOUNT
+        MinValue: 10
+        MaxValue: 50
+        Chance: 5000
+      - Option: VAR_ITEMDEFPOWER
+        MinValue: 1
+        MaxValue: 3
+        Chance: 5000
+      - Option: VAR_MDEFPOWER
+        MinValue: 1
+        MaxValue: 3
+        Chance: 5000
+      - Option: ATTR_TOLERACE_ALLBUTNOTHING
+        MinValue: 1
+        MaxValue: 3
+        Chance: 5000
+      - Option: ATTR_TOLERACE_NOTHING
+        MinValue: 1
+        MaxValue: 3
+        Chance: 5000
+      - Option: VAR_AVOIDSUCCESSVALUE
+        MinValue: 5
+        MaxValue: 10
+        Chance: 5000
+      - Option: VAR_PLUSAVOIDSUCCESSVALUE
+        MinValue: 1
+        MaxValue: 3
+        Chance: 5000
+
+
+
+########## ACCESSORY ##########
+  - Id: 3
+    Group: ACC_OPTION
+    Slots:
+      - Slot: 1
+        Options:
+          - Option: VAR_PLUSASPDPERCENT
+            MinValue: 5
+            MaxValue: 5
+            Chance: 5000
+          - Option: VAR_HITSUCCESSVALUE
+            MinValue: 5
+            MaxValue: 5
+            Chance: 5000
+          - Option: VAR_CRITICALSUCCESSVALUE
+            MinValue: 5
+            MaxValue: 5
+            Chance: 5000
+          - Option: DEC_SPELL_CAST_TIME
+            MinValue: 5
+            MaxValue: 5
+            Chance: 5000
+          - Option: DEC_SPELL_DELAY_TIME
+            MinValue: 5
+            MaxValue: 5
+            Chance: 5000
+          - Option: DEC_SP_CONSUMPTION
+            MinValue: 5
+            MaxValue: 5
+            Chance: 5000
+
+      - Slot: 2
+        Options:
+          - Option: VAR_MAXHPAMOUNT
+            MinValue: 500
+            MaxValue: 500
+            Chance: 5000
+          - Option: VAR_MAXSPAMOUNT
+            MinValue: 25
+            MaxValue: 25
+            Chance: 5000
+          - Option: VAR_HPACCELERATION
+            MinValue: 10
+            MaxValue: 10
+            Chance: 5000
+          - Option: VAR_SPACCELERATION
+            MinValue: 10
+            MaxValue: 10
+            Chance: 5000
+          - Option: VAR_AVOIDSUCCESSVALUE
+            MinValue: 5
+            MaxValue: 5
+            Chance: 5000
+          - Option: VAR_PLUSAVOIDSUCCESSVALUE
+            MinValue: 3
+            MaxValue: 3
+            Chance: 5000
+
+
+
+########## WEAPON ##########
+  ##### MELEE #####
+  - Id: 4
+    Group: Weapon_Melee
+    Slots:
+      - Slot: 1
+        Options:
+        ##### ATK #####
+          - Option: VAR_ATTPOWER
+            MinValue: 80
+            MaxValue: 80
+            Chance: 5000
+        ##### MELEE ATTACK PERCENT #####
+          - Option: MELEE_ATTACK_DAMAGE_TARGET
+            MinValue: 20
+            MaxValue: 20
+            Chance: 5000
+        ##### IGNORE DEF #####
+          - Option: CLASS_IGNORE_DEF_PERCENT_NORMAL
+            MinValue: 20
+            MaxValue: 20
+            Chance: 5000
+          - Option: CLASS_IGNORE_DEF_PERCENT_BOSS
+            MinValue: 20
+            MaxValue: 20
+            Chance: 5000
+
+      - Slot: 2
+        Options:
+          - Option: VAR_PLUSASPDPERCENT
+            MinValue: 10
+            MaxValue: 10
+            Chance: 5000
+          - Option: VAR_HITSUCCESSVALUE
+            MinValue: 20
+            MaxValue: 20
+            Chance: 5000
+          - Option: VAR_CRITICALSUCCESSVALUE
+            MinValue: 10
+            MaxValue: 10
+            Chance: 5000
+          - Option: DEC_SPELL_CAST_TIME
+            MinValue: 10
+            MaxValue: 10
+            Chance: 5000
+          - Option: DEC_SPELL_DELAY_TIME
+            MinValue: 10
+            MaxValue: 10
+            Chance: 5000
+          - Option: DEC_SP_CONSUMPTION
+            MinValue: 10
+            MaxValue: 10
+            Chance: 5000
+
+    MaxRandom: 3
+    Random:
+      - Option: WEAPON_INDESTRUCTIBLE
+        Chance: 1000
+
+
+
+  ##### RANGE #####
+  - Id: 5
+    Group: Weapon_Range
+    Slots:
+      - Slot: 1
+        Options:
+        ##### ATK #####
+          - Option: VAR_ATTPOWER
+            MinValue: 80
+            MaxValue: 80
+            Chance: 5000
+        ##### RANGE ATTACK PERCENT #####
+          - Option: RANGE_ATTACK_DAMAGE_TARGET
+            MinValue: 20
+            MaxValue: 20
+            Chance: 5000
+        ##### IGNORE DEF #####
+          - Option: CLASS_IGNORE_DEF_PERCENT_NORMAL
+            MinValue: 20
+            MaxValue: 20
+            Chance: 5000
+          - Option: CLASS_IGNORE_DEF_PERCENT_BOSS
+            MinValue: 20
+            MaxValue: 20
+            Chance: 5000
+
+      - Slot: 2
+        Options:
+          - Option: VAR_PLUSASPDPERCENT
+            MinValue: 10
+            MaxValue: 10
+            Chance: 5000
+          - Option: VAR_HITSUCCESSVALUE
+            MinValue: 20
+            MaxValue: 20
+            Chance: 5000
+          - Option: VAR_CRITICALSUCCESSVALUE
+            MinValue: 10
+            MaxValue: 10
+            Chance: 5000
+          - Option: DEC_SPELL_CAST_TIME
+            MinValue: 10
+            MaxValue: 10
+            Chance: 5000
+          - Option: DEC_SPELL_DELAY_TIME
+            MinValue: 10
+            MaxValue: 10
+            Chance: 5000
+          - Option: DEC_SP_CONSUMPTION
+            MinValue: 10
+            MaxValue: 10
+            Chance: 5000
+
+    MaxRandom: 3
+    Random:
+      - Option: WEAPON_INDESTRUCTIBLE
+        Chance: 1000
+
+
+
+  ##### MAGIC #####
+  - Id: 6
+    Group: Weapon_Magic
+    Slots:
+      - Slot: 1
+        Options:
+        ##### MATK #####
+          - Option: VAR_ATTMPOWER
+            MinValue: 120
+            MaxValue: 120
+            Chance: 5000
+        ##### MAGIC ATTACK PERCENT #####
+          - Option: ADDSKILLMDAMAGE_ALL
+            MinValue: 20
+            MaxValue: 20
+            Chance: 5000
+        ##### HEALING PERCENT #####
+          - Option: HEAL_VALUE
+            MinValue: 20
+            MaxValue: 20
+            Chance: 5000
+        ##### IGNORE MDEF #####
+          - Option: CLASS_IGNORE_MDEF_PERCENT_NORMAL
+            MinValue: 20
+            MaxValue: 20
+            Chance: 5000
+          - Option: CLASS_IGNORE_MDEF_PERCENT_BOSS
+            MinValue: 20
+            MaxValue: 20
+            Chance: 5000
+
+      - Slot: 2
+        Options:
+          - Option: DEC_SPELL_CAST_TIME
+            MinValue: 10
+            MaxValue: 10
+            Chance: 5000
+          - Option: DEC_SPELL_DELAY_TIME
+            MinValue: 10
+            MaxValue: 10
+            Chance: 5000
+          - Option: DEC_SP_CONSUMPTION
+            MinValue: 10
+            MaxValue: 10
+            Chance: 5000
+
+
+
+  ##### SPECIAL #####
+  - Id: 7
+    Group: Weapon_Special
+    Slots:
+      - Slot: 1
+        Options:
+        ##### ATK #####
+          - Option: VAR_ATTPOWER
+            MinValue: 80
+            MaxValue: 80
+            Chance: 5000
+        ##### MATK #####
+          - Option: VAR_ATTMPOWER
+            MinValue: 120
+            MaxValue: 120
+            Chance: 5000
+        ##### INT #####
+          - Option: VAR_INTAMOUNT
+            MinValue: 5
+            MaxValue: 5
+            Chance: 5000
+        ##### IGNORE DEF #####
+          - Option: CLASS_IGNORE_DEF_PERCENT_NORMAL
+            MinValue: 20
+            MaxValue: 20
+            Chance: 5000
+          - Option: CLASS_IGNORE_DEF_PERCENT_BOSS
+            MinValue: 20
+            MaxValue: 20
+            Chance: 5000
+        ##### IGNORE MDEF #####
+          - Option: CLASS_IGNORE_MDEF_PERCENT_NORMAL
+            MinValue: 20
+            MaxValue: 20
+            Chance: 5000
+          - Option: CLASS_IGNORE_MDEF_PERCENT_BOSS
+            MinValue: 20
+            MaxValue: 20
+            Chance: 5000
+
+      - Slot: 2
+        Options:
+          - Option: VAR_HITSUCCESSVALUE
+            MinValue: 20
+            MaxValue: 20
+            Chance: 5000
+          - Option: DEC_SPELL_CAST_TIME
+            MinValue: 10
+            MaxValue: 10
+            Chance: 5000
+          - Option: DEC_SPELL_DELAY_TIME
+            MinValue: 10
+            MaxValue: 10
+            Chance: 5000
+          - Option: DEC_SP_CONSUMPTION
+            MinValue: 10
+            MaxValue: 10
+            Chance: 5000

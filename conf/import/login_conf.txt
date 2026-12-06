@@ -1,0 +1,6 @@
+// To log the login server?
+// NOTE: The login server needs the login logs to enable dynamic pass failure bans.
+log_login: no
+
+// Ipban features
+ipban_enable: no
