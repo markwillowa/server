@@ -1,0 +1,3 @@
+#ifndef SVNVERSION
+#define SVNVERSION c82650ce91_c82650ce91
+#endif

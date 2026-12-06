@@ -1,0 +1,563 @@
+{
+	"configurations" : 
+	[
+		{
+			"abstractTargets" : 
+			[
+				{
+					"directoryIndex" : 0,
+					"id" : "Git::Git::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-Git__Git-Debug-ed08efc7cc8098d1a9b2.json",
+					"name" : "Git::Git",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "Threads::Threads::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-Threads__Threads-Debug-f3b814b7a7f19bbd2886.json",
+					"name" : "Threads::Threads",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 17,
+					"id" : "tools::@312d1879a87bc0da48b6",
+					"jsonFile" : "target-tools-Debug-a25db0dc9062cf570b86.json",
+					"name" : "tools",
+					"projectIndex" : 0
+				}
+			],
+			"directories" : 
+			[
+				{
+					"abstractTargetIndexes" : 
+					[
+						0,
+						1
+					],
+					"build" : ".",
+					"childIndexes" : 
+					[
+						1,
+						11
+					],
+					"hasInstallRule" : true,
+					"jsonFile" : "directory-.-Debug-025585703f09f6304b3f.json",
+					"minimumCMakeVersion" : 
+					{
+						"string" : "3.13"
+					},
+					"projectIndex" : 0,
+					"source" : "."
+				},
+				{
+					"build" : "3rdparty",
+					"childIndexes" : 
+					[
+						2,
+						3,
+						4,
+						5,
+						6,
+						7,
+						9,
+						10
+					],
+					"hasInstallRule" : true,
+					"jsonFile" : "directory-3rdparty-Debug-d931d2c21739b7bea54f.json",
+					"minimumCMakeVersion" : 
+					{
+						"string" : "3.13"
+					},
+					"parentIndex" : 0,
+					"projectIndex" : 0,
+					"source" : "3rdparty"
+				},
+				{
+					"build" : "3rdparty/httplib",
+					"jsonFile" : "directory-3rdparty.httplib-Debug-4ec0d10898040ded0997.json",
+					"minimumCMakeVersion" : 
+					{
+						"string" : "3.13"
+					},
+					"parentIndex" : 1,
+					"projectIndex" : 1,
+					"source" : "3rdparty/httplib",
+					"targetIndexes" : 
+					[
+						6
+					]
+				},
+				{
+					"build" : "3rdparty/json",
+					"jsonFile" : "directory-3rdparty.json-Debug-54d64a9a79115580b34c.json",
+					"minimumCMakeVersion" : 
+					{
+						"string" : "3.13"
+					},
+					"parentIndex" : 1,
+					"projectIndex" : 0,
+					"source" : "3rdparty/json"
+				},
+				{
+					"build" : "3rdparty/libconfig",
+					"jsonFile" : "directory-3rdparty.libconfig-Debug-9fb7d3f4e6ade6106041.json",
+					"minimumCMakeVersion" : 
+					{
+						"string" : "3.13"
+					},
+					"parentIndex" : 1,
+					"projectIndex" : 0,
+					"source" : "3rdparty/libconfig"
+				},
+				{
+					"build" : "3rdparty/mysql",
+					"jsonFile" : "directory-3rdparty.mysql-Debug-d7e8605ca01adb8f70a4.json",
+					"minimumCMakeVersion" : 
+					{
+						"string" : "3.13"
+					},
+					"parentIndex" : 1,
+					"projectIndex" : 0,
+					"source" : "3rdparty/mysql"
+				},
+				{
+					"build" : "3rdparty/pcre",
+					"jsonFile" : "directory-3rdparty.pcre-Debug-8592b05d3896be9bda7d.json",
+					"minimumCMakeVersion" : 
+					{
+						"string" : "3.13"
+					},
+					"parentIndex" : 1,
+					"projectIndex" : 0,
+					"source" : "3rdparty/pcre"
+				},
+				{
+					"build" : "3rdparty/rapidyaml",
+					"childIndexes" : 
+					[
+						8
+					],
+					"hasInstallRule" : true,
+					"jsonFile" : "directory-3rdparty.rapidyaml-Debug-ceaa9db15a401ee9973a.json",
+					"minimumCMakeVersion" : 
+					{
+						"string" : "3.12"
+					},
+					"parentIndex" : 1,
+					"projectIndex" : 2,
+					"source" : "3rdparty/rapidyaml",
+					"targetIndexes" : 
+					[
+						11,
+						12
+					]
+				},
+				{
+					"build" : "3rdparty/rapidyaml/subprojects/c4core/build",
+					"hasInstallRule" : true,
+					"jsonFile" : "directory-3rdparty.rapidyaml.subprojects.c4core.build-Debug-548eb8b1ccc75d1e7576.json",
+					"minimumCMakeVersion" : 
+					{
+						"string" : "3.13"
+					},
+					"parentIndex" : 7,
+					"projectIndex" : 3,
+					"source" : "3rdparty/rapidyaml/ext/c4core",
+					"targetIndexes" : 
+					[
+						0,
+						1
+					]
+				},
+				{
+					"build" : "3rdparty/yaml-cpp",
+					"jsonFile" : "directory-3rdparty.yaml-cpp-Debug-4152622c46f15be25484.json",
+					"minimumCMakeVersion" : 
+					{
+						"string" : "3.13"
+					},
+					"parentIndex" : 1,
+					"projectIndex" : 4,
+					"source" : "3rdparty/yaml-cpp",
+					"targetIndexes" : 
+					[
+						14
+					]
+				},
+				{
+					"build" : "3rdparty/zlib",
+					"jsonFile" : "directory-3rdparty.zlib-Debug-56379811fd211edc5dd9.json",
+					"minimumCMakeVersion" : 
+					{
+						"string" : "3.13"
+					},
+					"parentIndex" : 1,
+					"projectIndex" : 0,
+					"source" : "3rdparty/zlib"
+				},
+				{
+					"build" : "src",
+					"childIndexes" : 
+					[
+						12,
+						13,
+						14,
+						15,
+						16,
+						17
+					],
+					"hasInstallRule" : true,
+					"jsonFile" : "directory-src-Debug-4002d1304ad276179d0e.json",
+					"minimumCMakeVersion" : 
+					{
+						"string" : "3.13"
+					},
+					"parentIndex" : 0,
+					"projectIndex" : 0,
+					"source" : "src"
+				},
+				{
+					"build" : "src/common",
+					"jsonFile" : "directory-src.common-Debug-17d8c3881417ec56c269.json",
+					"minimumCMakeVersion" : 
+					{
+						"string" : "3.13"
+					},
+					"parentIndex" : 11,
+					"projectIndex" : 0,
+					"source" : "src/common",
+					"targetIndexes" : 
+					[
+						3,
+						4,
+						10
+					]
+				},
+				{
+					"build" : "src/login",
+					"hasInstallRule" : true,
+					"jsonFile" : "directory-src.login-Debug-af4756ace1ff55930cc8.json",
+					"minimumCMakeVersion" : 
+					{
+						"string" : "3.13"
+					},
+					"parentIndex" : 11,
+					"projectIndex" : 0,
+					"source" : "src/login",
+					"targetIndexes" : 
+					[
+						7
+					]
+				},
+				{
+					"build" : "src/char",
+					"hasInstallRule" : true,
+					"jsonFile" : "directory-src.char-Debug-e39c83c5a1ba92757a18.json",
+					"minimumCMakeVersion" : 
+					{
+						"string" : "3.13"
+					},
+					"parentIndex" : 11,
+					"projectIndex" : 0,
+					"source" : "src/char",
+					"targetIndexes" : 
+					[
+						2
+					]
+				},
+				{
+					"build" : "src/map",
+					"hasInstallRule" : true,
+					"jsonFile" : "directory-src.map-Debug-dc925bec9fbaaeb17573.json",
+					"minimumCMakeVersion" : 
+					{
+						"string" : "3.13"
+					},
+					"parentIndex" : 11,
+					"projectIndex" : 0,
+					"source" : "src/map",
+					"targetIndexes" : 
+					[
+						8
+					]
+				},
+				{
+					"build" : "src/web",
+					"hasInstallRule" : true,
+					"jsonFile" : "directory-src.web-Debug-40bd48906f144f72cd69.json",
+					"minimumCMakeVersion" : 
+					{
+						"string" : "3.13"
+					},
+					"parentIndex" : 11,
+					"projectIndex" : 0,
+					"source" : "src/web",
+					"targetIndexes" : 
+					[
+						13
+					]
+				},
+				{
+					"abstractTargetIndexes" : 
+					[
+						2
+					],
+					"build" : "src/tool",
+					"hasInstallRule" : true,
+					"jsonFile" : "directory-src.tool-Debug-585e51571aadeaecdceb.json",
+					"minimumCMakeVersion" : 
+					{
+						"string" : "3.13"
+					},
+					"parentIndex" : 11,
+					"projectIndex" : 0,
+					"source" : "src/tool",
+					"targetIndexes" : 
+					[
+						5,
+						9,
+						15,
+						16
+					]
+				}
+			],
+			"name" : "Debug",
+			"projects" : 
+			[
+				{
+					"abstractTargetIndexes" : 
+					[
+						0,
+						1,
+						2
+					],
+					"childIndexes" : 
+					[
+						1,
+						2,
+						4
+					],
+					"directoryIndexes" : 
+					[
+						0,
+						1,
+						3,
+						4,
+						5,
+						6,
+						10,
+						11,
+						12,
+						13,
+						14,
+						15,
+						16,
+						17
+					],
+					"name" : "rAthena",
+					"targetIndexes" : 
+					[
+						2,
+						3,
+						4,
+						5,
+						7,
+						8,
+						9,
+						10,
+						13,
+						15,
+						16
+					]
+				},
+				{
+					"directoryIndexes" : 
+					[
+						2
+					],
+					"name" : "httplib",
+					"parentIndex" : 0,
+					"targetIndexes" : 
+					[
+						6
+					]
+				},
+				{
+					"childIndexes" : 
+					[
+						3
+					],
+					"directoryIndexes" : 
+					[
+						7
+					],
+					"name" : "ryml",
+					"parentIndex" : 0,
+					"targetIndexes" : 
+					[
+						11,
+						12
+					]
+				},
+				{
+					"directoryIndexes" : 
+					[
+						8
+					],
+					"name" : "c4core",
+					"parentIndex" : 2,
+					"targetIndexes" : 
+					[
+						0,
+						1
+					]
+				},
+				{
+					"directoryIndexes" : 
+					[
+						9
+					],
+					"name" : "yaml-cpp",
+					"parentIndex" : 0,
+					"targetIndexes" : 
+					[
+						14
+					]
+				}
+			],
+			"targets" : 
+			[
+				{
+					"directoryIndex" : 8,
+					"id" : "c4core::@e712fc12641d6434aa68",
+					"jsonFile" : "target-c4core-Debug-06f31bc797a3d7f31964.json",
+					"name" : "c4core",
+					"projectIndex" : 3
+				},
+				{
+					"directoryIndex" : 8,
+					"id" : "c4core-amalgamate::@e712fc12641d6434aa68",
+					"jsonFile" : "target-c4core-amalgamate-Debug-c6561930fadf784c93db.json",
+					"name" : "c4core-amalgamate",
+					"projectIndex" : 3
+				},
+				{
+					"directoryIndex" : 14,
+					"id" : "char-server::@d03abcc085423b291df8",
+					"jsonFile" : "target-char-server-Debug-2a72ef3969fa951e318b.json",
+					"name" : "char-server",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 12,
+					"id" : "common::@af79f3804eddddbfa7f1",
+					"jsonFile" : "target-common-Debug-bb08ea17dba1065bc9c0.json",
+					"name" : "common",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 12,
+					"id" : "common_base::@af79f3804eddddbfa7f1",
+					"jsonFile" : "target-common_base-Debug-4370f4f0bbf446e0120c.json",
+					"name" : "common_base",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 17,
+					"id" : "csv2yaml::@312d1879a87bc0da48b6",
+					"jsonFile" : "target-csv2yaml-Debug-e22d50d234d93cf82a91.json",
+					"name" : "csv2yaml",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 2,
+					"id" : "httplib::@56dc7c034d08ebb68a4b",
+					"jsonFile" : "target-httplib-Debug-0f6d60996f9bbb10aede.json",
+					"name" : "httplib",
+					"projectIndex" : 1
+				},
+				{
+					"directoryIndex" : 13,
+					"id" : "login-server::@b49ffc661df6bab7e8e2",
+					"jsonFile" : "target-login-server-Debug-133e6a652f8040926b0a.json",
+					"name" : "login-server",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 15,
+					"id" : "map-server::@49e5eb6817f363ea937d",
+					"jsonFile" : "target-map-server-Debug-6cb8cb59502043235e9f.json",
+					"name" : "map-server",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 17,
+					"id" : "mapcache::@312d1879a87bc0da48b6",
+					"jsonFile" : "target-mapcache-Debug-d3c1aa5eb95762c39c6f.json",
+					"name" : "mapcache",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 12,
+					"id" : "minicore::@af79f3804eddddbfa7f1",
+					"jsonFile" : "target-minicore-Debug-f1592ca62617d5104adb.json",
+					"name" : "minicore",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 7,
+					"id" : "ryml::@53f7b59fdef72150fd83",
+					"jsonFile" : "target-ryml-Debug-2cfd9637f7e8a8a99664.json",
+					"name" : "ryml",
+					"projectIndex" : 2
+				},
+				{
+					"directoryIndex" : 7,
+					"id" : "ryml-uninstall::@53f7b59fdef72150fd83",
+					"jsonFile" : "target-ryml-uninstall-Debug-d0bd4c4de7a31144fc52.json",
+					"name" : "ryml-uninstall",
+					"projectIndex" : 2
+				},
+				{
+					"directoryIndex" : 16,
+					"id" : "web-server::@30cab77be7adbc5a5c26",
+					"jsonFile" : "target-web-server-Debug-ce7c609b50b4aa203f07.json",
+					"name" : "web-server",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 9,
+					"id" : "yaml-cpp::@addeabc058b455b1cfd8",
+					"jsonFile" : "target-yaml-cpp-Debug-bd4656bd7a1d9e30300e.json",
+					"name" : "yaml-cpp",
+					"projectIndex" : 4
+				},
+				{
+					"directoryIndex" : 17,
+					"id" : "yaml2sql::@312d1879a87bc0da48b6",
+					"jsonFile" : "target-yaml2sql-Debug-fc70a7ae99bb27acc07a.json",
+					"name" : "yaml2sql",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 17,
+					"id" : "yamlupgrade::@312d1879a87bc0da48b6",
+					"jsonFile" : "target-yamlupgrade-Debug-ad9e5b46053a6ed85464.json",
+					"name" : "yamlupgrade",
+					"projectIndex" : 0
+				}
+			]
+		}
+	],
+	"kind" : "codemodel",
+	"paths" : 
+	{
+		"build" : "C:/Users/villa/Desktop/MyRO/server/out/build/x64-Debug",
+		"source" : "C:/Users/villa/Desktop/MyRO/server"
+	},
+	"version" : 
+	{
+		"major" : 2,
+		"minor" : 10
+	}
+}

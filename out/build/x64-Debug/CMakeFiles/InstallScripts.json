@@ -1,0 +1,24 @@
+{
+	"InstallScripts" : 
+	[
+		"C:/Users/villa/Desktop/MyRO/server/out/build/x64-Debug/cmake_install.cmake",
+		"C:/Users/villa/Desktop/MyRO/server/out/build/x64-Debug/3rdparty/cmake_install.cmake",
+		"C:/Users/villa/Desktop/MyRO/server/out/build/x64-Debug/3rdparty/httplib/cmake_install.cmake",
+		"C:/Users/villa/Desktop/MyRO/server/out/build/x64-Debug/3rdparty/json/cmake_install.cmake",
+		"C:/Users/villa/Desktop/MyRO/server/out/build/x64-Debug/3rdparty/libconfig/cmake_install.cmake",
+		"C:/Users/villa/Desktop/MyRO/server/out/build/x64-Debug/3rdparty/mysql/cmake_install.cmake",
+		"C:/Users/villa/Desktop/MyRO/server/out/build/x64-Debug/3rdparty/pcre/cmake_install.cmake",
+		"C:/Users/villa/Desktop/MyRO/server/out/build/x64-Debug/3rdparty/rapidyaml/cmake_install.cmake",
+		"C:/Users/villa/Desktop/MyRO/server/out/build/x64-Debug/3rdparty/rapidyaml/subprojects/c4core/build/cmake_install.cmake",
+		"C:/Users/villa/Desktop/MyRO/server/out/build/x64-Debug/3rdparty/yaml-cpp/cmake_install.cmake",
+		"C:/Users/villa/Desktop/MyRO/server/out/build/x64-Debug/3rdparty/zlib/cmake_install.cmake",
+		"C:/Users/villa/Desktop/MyRO/server/out/build/x64-Debug/src/cmake_install.cmake",
+		"C:/Users/villa/Desktop/MyRO/server/out/build/x64-Debug/src/common/cmake_install.cmake",
+		"C:/Users/villa/Desktop/MyRO/server/out/build/x64-Debug/src/login/cmake_install.cmake",
+		"C:/Users/villa/Desktop/MyRO/server/out/build/x64-Debug/src/char/cmake_install.cmake",
+		"C:/Users/villa/Desktop/MyRO/server/out/build/x64-Debug/src/map/cmake_install.cmake",
+		"C:/Users/villa/Desktop/MyRO/server/out/build/x64-Debug/src/web/cmake_install.cmake",
+		"C:/Users/villa/Desktop/MyRO/server/out/build/x64-Debug/src/tool/cmake_install.cmake"
+	],
+	"Parallel" : false
+}
