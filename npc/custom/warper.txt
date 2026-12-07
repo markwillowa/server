@@ -1027,4 +1027,4 @@ yuno,162,47,4	duplicate(Warper)	Warper#yuno	811
 // --------------------------------------------------
 brasilis,201,222,4	duplicate(Warper)	Warper#bra	811
 
-turbo_room,111,102	duplicate(Warper)	Warper#turb	811
+turbo_room,111,102,4	duplicate(Warper)	Warper#turb	811
