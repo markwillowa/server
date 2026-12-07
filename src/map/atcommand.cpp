@@ -2158,8 +2158,10 @@ ACMD_FUNC(go)
 		{ MAP_ECLAGE,      110,  39 }, // 35=Eclage
 		{ MAP_LASAGNA,     193, 182 }, // 36=Lasagna
 #endif
-		{ "turbo_room",    100, 100 }, // 30/37=Mall
+		{ "turbo_room",    100, 100 }, // Mall (last entry: 30 in pre-renewal, 37 in renewal)
 	};
+	// "@go mall" always targets the last entry, whatever the number of towns
+	const int32 GO_MALL = static_cast<int32>(ARRAYLENGTH(data)) - 1;
 
 	nullpo_retr(-1, sd);
 
@@ -2195,6 +2197,17 @@ ACMD_FUNC(go)
 	map_name[MAP_NAME_LENGTH-1] = '\0';
 	for (i = 0; map_name[i]; i++)
 		map_name[i] = TOLOWER(map_name[i]);
+
+	// remember whether a number was given, so unknown names are rejected
+	// instead of falling back to atoi() == 0 (Prontera)
+	bool is_number = true;
+	for (i = 0; map_name[i]; i++) {
+		if (!ISDIGIT(map_name[i])) {
+			is_number = false;
+			break;
+		}
+	}
+
 	// try to identify the map name
 	if (strncmp(map_name, "prontera", 3) == 0) {
 		town = 0;
@@ -2266,6 +2279,9 @@ ACMD_FUNC(go)
 		town = 28;
 	} else if (strncmp(map_name, "brasilis", 3) == 0) {
 		town = 29;
+	} else if (strcmp(map_name, "mall") == 0) {
+		town = GO_MALL;
+#ifdef RENEWAL // renewal-only towns, not in the data list in pre-renewal
 	} else if (strncmp(map_name, "dicastes01", 3) == 0) {
 		town = 30;
 	} else if (strcmp(map_name,  "mora") == 0) {
@@ -2280,8 +2296,9 @@ ACMD_FUNC(go)
 		town = 35;
 	} else if (strncmp(map_name, "lasagna", 2) == 0) {
 		town = 36;
-	} else if (strncmp(map_name, "mall", 4) == 0) {
-		town = ARRAYLENGTH(data) - 1;
+#endif
+	} else if (!is_number) {
+		town = -1; // unknown name
 	}
 
 	if (town >= 0 && town < ARRAYLENGTH(data))

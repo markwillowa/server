@@ -56,20 +56,19 @@ Body:
     Help: |
       Params: <city name|number>
       Warps you to a city.
-      -3: (Memo point 2)  14: louyang
-      -2: (Memo point 1)  15: start point
-      -1: (Memo point 0)  16: prison/jail
-       0: prontera              17: jawaii
-       1: morocc                18: ayothaya
-       2: geffen                  19: einbroch
-       3: payon                  20: lighthalzen
-       4: alberta                 21: einbech
-       5: izlude                   22: hugel
-       6: aldebaran           23: rachel
-       7: xmas (lutie)        24: veins
-       8: comodo               25: moscovia
-       9: yuno                     26: midgard camp
-      10: amatsu               27: manuk
-      11: gonryun              28: splendide
-      12: umbala               29: brasilis
-      13: niflheim             mall: mall (turbo_room 100, 100)
+       0: prontera              15: start point
+       1: morocc                16: prison/jail
+       2: geffen                17: jawaii
+       3: payon                 18: ayothaya
+       4: alberta               19: einbroch
+       5: izlude                20: lighthalzen
+       6: aldebaran             21: einbech
+       7: xmas (lutie)          22: hugel
+       8: comodo                23: rachel
+       9: yuno                  24: veins
+      10: amatsu                25: moscovia
+      11: gonryun               26: midgard camp
+      12: umbala                27: manuk
+      13: niflheim              28: splendide
+      14: louyang               29: brasilis
+      30: mall (turbo_room 100, 100)
