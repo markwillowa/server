@@ -801,7 +801,7 @@ louyang,226,106,4	duplicate(PM_source)	[PvP] Arena#10	899
 ayothaya,155,121,4	duplicate(PM_source)	[PvP] Arena#11	899
 hugel,87,164,4	duplicate(PM_source)	[PvP] Arena#12	899
 moscovia,209,190,5	duplicate(PM_source)	[PvP] Arena#13	899
-turbo_room,100,121,1	duplicate(PM_source)	[PvP] Arena#14	899	
+turbo_room,100,121,4	duplicate(PM_source)	[PvP] Arena#14	899	
 //================== WOE =====================
 
 //Necess rio para ativar o sistema de contagem dos pontos na woe.

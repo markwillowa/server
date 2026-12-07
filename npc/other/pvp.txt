@@ -172,7 +172,6 @@ prt_in,56,140,4	duplicate(pvpe)	PVP Narrator#pe3	84
 geffen_in,67,63,4	duplicate(pvpe)	PVP Narrator#pe4	84
 payon_in01,142,50,4	duplicate(pvpe)	PVP Narrator#pe5	84
 geffen_in,67,63,4	duplicate(pvpe)	PVP Narrator#pe6	84
-turbo_room,100,121,1	duplicate(pvpe)	PVP Narrator#pe7	84	
 
 // Mode Select
 //============================================================ 
