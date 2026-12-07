@@ -176,28 +176,126 @@ set $@SoundList$[51],"end";							  // |
 query_sql("select name from pvpm_data where leader=1 and type=0 limit 1",$@Player_Lider$);
 query_sql("select name from pvpm_data where leader=1 and type=2 limit 1",$@Guild_Lider$);
 
-	query_sql("select lang from pvpm_lang where lang=0 and lang=1",.@checkDefaultLang);
-	if(!.@checkDefaultLang && .@checkDefaultLang[1])
-	{
-	debugmes "[PvP Master Ultimate] NO DEFAULT LANGUAGE(LANG0)! LANG1 WAS SET AS DEFAULT!";
-	query_sql("update pvpm_lang set lang=lang-1");
-	}
+	// Built-in English defaults (from sql-files/custom/pvp_master_en.sql)
+	setarray $@PM_Lang0$[0],
+		"English",
+		"Welcome to our Battle Arenas!",
+		"On this Arenas crossing blades you can with other players!",
+		"The current leaders are:",
+		"Leader",
+		"Enter in Arena",
+		"Commands",
+		"Exit",
+		"(Dies)",
+		"My Position",
+		"The system works the following way:",
+		"- Send a PM to ^008B8Bnpc:cmd.",
+		"- This is the name of the NPC. It automatically returns a list of commands for you.",
+		"<!!!> You must enter the number of the Arena.",
+		"<!!!> You will be removed from the Arena in 5 seconds. . .",
+		"<!!!> This function can only be used inside the Arena.",
+		"<!!!> Ranking was cleaned.",
+		"<!!!> You should specify which Arena you wish to reset the Ranking.",
+		"It's necessary to inform the Name.",
+		"It's necessary to inform the Time.",
+		"It's necessary to inform the Kind of banishment.",
+		"<!!!> Time: ",
+		"<!!!> Banishment was successfully retired of ",
+		"[GM Message] You were unbanished from PvP Arena.",
+		"The value of the Time is not valid, please use caracters from 0 to 9.",
+		"<!!!> None player was found with this name.",
+		"<!!!> Time of banishment changed.",
+		"Minutes",
+		"[GM Message] You are banished from PvP Arena for",
+		"<!!!> The system of Arenas do not stand more than 10 maps.",
+		"<!!!> If you wish to change the maximum value, contact Mooka. (mooka.support@hotmail.com)",
+		"<!!!> 1. Please, determine the type of arena.",
+		"<!!!>2. Only caracters from 0 untill 2 are permited.",
+		"<!!!> - 0 = Arena PvP; 1 = Arena PvP Baby; 2 Arena GvG;",
+		"<!!!> This map is already being used by [PvP Master].",
+		"<!!!> The map was added. ",
+		"<!!!> Ops! You can't take more maps from the PvP Master, this would cause trouble!",
+		"<!!!> None map with this name is being used.",
+		"<!!!> The map was removed.",
+		"<!!!>",
+		"The command '!pvp' sends you to the requested arena, to use it you should send the message:",
+		"After the '#' is the number of the arena.",
+		"!ranking shows you the Ranking. For this, you should send one of the messages below:",
+		"You should specify which ranking you wish to visualize (#pvp or #gvg). In case you wish the death ranking, add #die at the end.",
+		"!pvplider or !gvglider shows you the player or guild with more points.",
+		"Takes you out of the arena, sending you to your savepoint.",
+		"This command will banish a player/guild by the name, the time's in minutes.",
+		"Sample: !ban#nome#tempo(em minutos)#0(Player)/2(Guild) -> !ban#Player1#60#1 / !ban#EmpBreak#60#2",
+		"You should define if you're banishing a player or guild by putting 1 for Player and 2 for Guild, at the end.",
+		"To decrease the time, use the minus signal(-) before the value. To unbanish it, send 'unban'  at Time.",
+		"In case you wish to see the remaining time, send 'showtime' at Time.",
+		"Command to add or remove maps.",
+		"-> !map#add#mapname#type to add a map.",
+		"-> !map#del#mapname to delet a map.",
+		"Command to clean the Ranking list.",
+		"-> !truncate#pvp to clean the PvP ranking.",
+		"-> !truncate#gvg to clean the GvG ranking.",
+		"<!!!> None command was found.",
+		"- Commands List -",
+		"--- Use !help#!COMANDO for more information. ---",
+		"- !warp#number (To send you to the Arena)",
+		"- !ranking (Normal Ranking)",
+		"- !ranking2 (Shows your position on the Ranking)",
+		"- !pvplider (Shows the PvP leader)",
+		"- !gvglider (Shows the GvG leader)",
+		"- !exit (Go out of the Arena)",
+		"--- GM's Comandos ---",
+		"- !truncate (Cleans Ranking)",
+		"- !ban (Ban player of arena)",
+		"- !map (Add or Del a map from PvP Master)",
+		"<!!!> You are not one of the 125 placed in the ranking.",
+		"Sorry, but you need to be in a Guild to enter this Arena.",
+		"Look at your size! This Arena is restricted to Baby's!",
+		"You can't use this function inside the Arena.",
+		"You are banished from the Arena for",
+		"New Leader",
+		"Points",
+		"You Got:",
+		"You Lost:",
+		"Language",
+		"Select your language:",
+		"Invalid value.";
 
-	query_sql("select count(lang) from pvpm_lang where id=0",.@c);
-	if(!.@c) debugmes "[PvP Master Ultimate] NO LANGUAGE DATA!";
-	for(set .@i,0;.@i<.@c;set .@i,.@i+1)
-	{
-	deletearray .@str$,82;
-	query_sql("select str from pvpm_lang where lang="+.@i,.@str$);
-	for(set .@y,0;.@y<82;set .@y,.@y+1) setd "$@PM_Lang"+.@i+"$["+.@y+"]",.@str$[.@y];
+	// Override/load from pvpm_lang if populated in SQL
+	deletearray .@langs, getarraysize(.@langs);
+	query_sql("select distinct lang from pvpm_lang order by lang asc", .@langs);
+	.@langCount = getarraysize(.@langs);
+	if (.@langCount > 0) {
+		if (.@langs[0] > 0) {
+			debugmes "[PvP Master Ultimate] NO DEFAULT LANGUAGE(LANG0)! LANG" + .@langs[0] + " WAS SET AS DEFAULT!";
+			query_sql("update pvpm_lang set lang=lang-" + .@langs[0]);
+			for (set .@i, 0; .@i < .@langCount; set .@i, .@i + 1)
+				set .@langs[.@i], .@langs[.@i] - .@langs[0];
+		}
+		for (set .@i, 0; .@i < .@langCount; set .@i, .@i + 1) {
+			deletearray .@ids, getarraysize(.@ids);
+			deletearray .@str$, getarraysize(.@str$);
+			query_sql("select id, str from pvpm_lang where lang=" + .@langs[.@i] + " order by id asc", .@ids, .@str$);
+			for (set .@y, 0; .@y < getarraysize(.@ids); set .@y, .@y + 1)
+				setd "$@PM_Lang" + .@i + "$[" + .@ids[.@y] + "]", .@str$[.@y];
+		}
+	} else {
+		debugmes "[PvP Master Ultimate] pvpm_lang is empty or unavailable; using built-in English messages.";
 	}
 
 OnReloadListMap:
 	deletearray $@IDPM,10;
 	deletearray $@mapPM$,10;
 	deletearray $@MapTypePM,10;
+	deletearray $@mfPM,10;
 	deletearray $@menu$,10;
 	query_sql("select * from pvpm_map order by id asc limit 10",$@IDPM,$@mapPM$,$@MapTypePM,$@mfPM);
+	if (getarraysize($@mapPM$) == 0) {
+		setarray $@IDPM[0], 0, 1, 2, 3, 4;
+		setarray $@mapPM$[0], "guild_vs3", "pvp_n_1-5", "guild_vs1", "prt_are01", "guild_vs2";
+		setarray $@MapTypePM[0], 0, 0, 2, 2, 1;
+		setarray $@mfPM[0], 0, 0, 1, 0, 0;
+	}
 	setarray $@TypeArena$[0],"^CD5C5C<PvP>","^FF4500<PvP Baby>","^8B5742<GvG>","^0047AB<Evento>";
 	for(set .@j,0;.@j<=(getarraysize($@mapPM$)-1);set .@j,.@j+1)
 	{
@@ -214,6 +312,7 @@ OnReloadListMap:
 	if(!$@MapTypePM[.@j]) setmapflag $@mapPM$[.@j],mf_pvp_noguild;
 	if($@MapTypePM[.@j]==2) setmapflag $@mapPM$[.@j],mf_gvg;
 	}
+	end;
 }
 
 -	script	PM_source	-1,{
@@ -278,7 +377,9 @@ OnReloadListMap:
 		next;
 		mes $@pvpm_name$;
 		mes callfunc("getMesPM",80);
-		query_sql("select str from pvpm_lang where id=0",@lang$);
+		deletearray @lang$, getarraysize(@lang$);
+		query_sql("select str from pvpm_lang where id=0 order by lang asc",@lang$);
+		if (getarraysize(@lang$) == 0) setarray @lang$[0], $@PM_Lang0$[0];
 		for(set @a,0;@a<getarraysize(@lang$);set @a,@a+1) mes @a+" = "+@lang$[@a];
 		input @inp;
 			if(@inp < 0 || @inp > (getarraysize(@lang$)-1))
@@ -785,7 +886,12 @@ function	script	pvpm_func	{
 		}
 }
 
-function	script	getMesPM	{ return getd("$@PM_Lang"+PM_Lang+"$["+getarg(0)+"]"); }
+function	script	getMesPM	{
+	.@msg$ = getd("$@PM_Lang" + PM_Lang + "$[" + getarg(0) + "]");
+	if (.@msg$ == "")
+		return $@PM_Lang0$[getarg(0)];
+	return .@msg$;
+}
 
 //================== DUPLICATE =====================
 prontera,151,193,4	duplicate(PM_source)	[PvP] Arena#1	899
@@ -801,7 +907,7 @@ louyang,226,106,4	duplicate(PM_source)	[PvP] Arena#10	899
 ayothaya,155,121,4	duplicate(PM_source)	[PvP] Arena#11	899
 hugel,87,164,4	duplicate(PM_source)	[PvP] Arena#12	899
 moscovia,209,190,5	duplicate(PM_source)	[PvP] Arena#13	899
-turbo_room,99,121,4	duplicate(PM_source)	[PvP] Arena#14	899
+turbo_room,109,119,4	duplicate(PM_source)	[PvP] Arena#14	899
 //================== WOE =====================
 
 //Necess rio para ativar o sistema de contagem dos pontos na woe.
