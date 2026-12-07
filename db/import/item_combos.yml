@@ -1,13 +1,3 @@
 Header:
   Type: COMBO_DB
   Version: 1
-Body:
-  - Combos:
-      - Combo:
-          - Hunter_Bow
-          - Hunting_Arrow
-      - Combo:
-          - Hunter_Bow_
-          - Hunting_Arrow
-    Script: |
-      bonus bLongAtkRate,50;

@@ -13,4 +13,7 @@
 #undef PACKET_OBFUSCATION
 #undef PACKET_OBFUSCATION_WARN
 
+// Pre-renewal guild storage: always available, fixed size, no Guild Storage skill (src\config\packets.hpp)
+#undef OFFICIAL_GUILD_STORAGE
+
 #endif /* CONFIG_CUSTOM_DEFINES_POST_HPP */
