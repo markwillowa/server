@@ -383,7 +383,7 @@
 			"destination" : "lib",
 			"paths" : 
 			[
-				"C:/Users/villa/Desktop/MyRO/server/lib/c4cored.lib"
+				"C:/server/lib/c4cored.lib"
 			],
 			"targetId" : "c4core::@e712fc12641d6434aa68",
 			"targetIndex" : 0,

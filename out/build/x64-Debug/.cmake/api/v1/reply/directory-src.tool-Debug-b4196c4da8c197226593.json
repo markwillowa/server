@@ -53,7 +53,7 @@
 			"destination" : ".",
 			"paths" : 
 			[
-				"C:/Users/villa/Desktop/MyRO/server/mapcache.exe"
+				"C:/server/mapcache.exe"
 			],
 			"targetId" : "mapcache::@312d1879a87bc0da48b6",
 			"targetIndex" : 9,
@@ -76,7 +76,7 @@
 			"destination" : ".",
 			"paths" : 
 			[
-				"C:/Users/villa/Desktop/MyRO/server/csv2yaml.exe"
+				"C:/server/csv2yaml.exe"
 			],
 			"targetId" : "csv2yaml::@312d1879a87bc0da48b6",
 			"targetIndex" : 5,
@@ -99,7 +99,7 @@
 			"destination" : ".",
 			"paths" : 
 			[
-				"C:/Users/villa/Desktop/MyRO/server/yaml2sql.exe"
+				"C:/server/yaml2sql.exe"
 			],
 			"targetId" : "yaml2sql::@312d1879a87bc0da48b6",
 			"targetIndex" : 15,
@@ -122,7 +122,7 @@
 			"destination" : ".",
 			"paths" : 
 			[
-				"C:/Users/villa/Desktop/MyRO/server/yamlupgrade.exe"
+				"C:/server/yamlupgrade.exe"
 			],
 			"targetId" : "yamlupgrade::@312d1879a87bc0da48b6",
 			"targetIndex" : 16,

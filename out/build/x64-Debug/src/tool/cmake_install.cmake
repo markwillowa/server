@@ -1,8 +1,8 @@
-# Install script for directory: C:/Users/villa/Desktop/MyRO/server/src/tool
+# Install script for directory: C:/server/src/tool
 
 # Set the install prefix
 if(NOT DEFINED CMAKE_INSTALL_PREFIX)
-  set(CMAKE_INSTALL_PREFIX "C:/Users/villa/Desktop/MyRO/server/out/build/x64-Debug/install")
+  set(CMAKE_INSTALL_PREFIX "C:/server/out/build/x64-Debug/install")
 endif()
 string(REGEX REPLACE "/$" "" CMAKE_INSTALL_PREFIX "${CMAKE_INSTALL_PREFIX}")
 
@@ -33,40 +33,40 @@ if(NOT DEFINED CMAKE_CROSSCOMPILING)
 endif()
 
 if(CMAKE_INSTALL_COMPONENT STREQUAL "Runtime_mapcache" OR NOT CMAKE_INSTALL_COMPONENT)
-  file(INSTALL DESTINATION "${CMAKE_INSTALL_PREFIX}/." TYPE EXECUTABLE FILES "C:/Users/villa/Desktop/MyRO/server/mapcache.exe")
+  file(INSTALL DESTINATION "${CMAKE_INSTALL_PREFIX}/." TYPE EXECUTABLE FILES "C:/server/mapcache.exe")
 endif()
 
 if(CMAKE_INSTALL_COMPONENT STREQUAL "Runtime_mapcache" OR NOT CMAKE_INSTALL_COMPONENT)
-  include("C:/Users/villa/Desktop/MyRO/server/out/build/x64-Debug/src/tool/CMakeFiles/mapcache.dir/install-cxx-module-bmi-Debug.cmake" OPTIONAL)
+  include("C:/server/out/build/x64-Debug/src/tool/CMakeFiles/mapcache.dir/install-cxx-module-bmi-Debug.cmake" OPTIONAL)
 endif()
 
 if(CMAKE_INSTALL_COMPONENT STREQUAL "Runtime_csv2yaml" OR NOT CMAKE_INSTALL_COMPONENT)
-  file(INSTALL DESTINATION "${CMAKE_INSTALL_PREFIX}/." TYPE EXECUTABLE FILES "C:/Users/villa/Desktop/MyRO/server/csv2yaml.exe")
+  file(INSTALL DESTINATION "${CMAKE_INSTALL_PREFIX}/." TYPE EXECUTABLE FILES "C:/server/csv2yaml.exe")
 endif()
 
 if(CMAKE_INSTALL_COMPONENT STREQUAL "Runtime_csv2yaml" OR NOT CMAKE_INSTALL_COMPONENT)
-  include("C:/Users/villa/Desktop/MyRO/server/out/build/x64-Debug/src/tool/CMakeFiles/csv2yaml.dir/install-cxx-module-bmi-Debug.cmake" OPTIONAL)
+  include("C:/server/out/build/x64-Debug/src/tool/CMakeFiles/csv2yaml.dir/install-cxx-module-bmi-Debug.cmake" OPTIONAL)
 endif()
 
 if(CMAKE_INSTALL_COMPONENT STREQUAL "Runtime_yaml2sql" OR NOT CMAKE_INSTALL_COMPONENT)
-  file(INSTALL DESTINATION "${CMAKE_INSTALL_PREFIX}/." TYPE EXECUTABLE FILES "C:/Users/villa/Desktop/MyRO/server/yaml2sql.exe")
+  file(INSTALL DESTINATION "${CMAKE_INSTALL_PREFIX}/." TYPE EXECUTABLE FILES "C:/server/yaml2sql.exe")
 endif()
 
 if(CMAKE_INSTALL_COMPONENT STREQUAL "Runtime_yaml2sql" OR NOT CMAKE_INSTALL_COMPONENT)
-  include("C:/Users/villa/Desktop/MyRO/server/out/build/x64-Debug/src/tool/CMakeFiles/yaml2sql.dir/install-cxx-module-bmi-Debug.cmake" OPTIONAL)
+  include("C:/server/out/build/x64-Debug/src/tool/CMakeFiles/yaml2sql.dir/install-cxx-module-bmi-Debug.cmake" OPTIONAL)
 endif()
 
 if(CMAKE_INSTALL_COMPONENT STREQUAL "Runtime_yamlupgrade" OR NOT CMAKE_INSTALL_COMPONENT)
-  file(INSTALL DESTINATION "${CMAKE_INSTALL_PREFIX}/." TYPE EXECUTABLE FILES "C:/Users/villa/Desktop/MyRO/server/yamlupgrade.exe")
+  file(INSTALL DESTINATION "${CMAKE_INSTALL_PREFIX}/." TYPE EXECUTABLE FILES "C:/server/yamlupgrade.exe")
 endif()
 
 if(CMAKE_INSTALL_COMPONENT STREQUAL "Runtime_yamlupgrade" OR NOT CMAKE_INSTALL_COMPONENT)
-  include("C:/Users/villa/Desktop/MyRO/server/out/build/x64-Debug/src/tool/CMakeFiles/yamlupgrade.dir/install-cxx-module-bmi-Debug.cmake" OPTIONAL)
+  include("C:/server/out/build/x64-Debug/src/tool/CMakeFiles/yamlupgrade.dir/install-cxx-module-bmi-Debug.cmake" OPTIONAL)
 endif()
 
 string(REPLACE ";" "\n" CMAKE_INSTALL_MANIFEST_CONTENT
        "${CMAKE_INSTALL_MANIFEST_FILES}")
 if(CMAKE_INSTALL_LOCAL_ONLY)
-  file(WRITE "C:/Users/villa/Desktop/MyRO/server/out/build/x64-Debug/src/tool/install_local_manifest.txt"
+  file(WRITE "C:/server/out/build/x64-Debug/src/tool/install_local_manifest.txt"
      "${CMAKE_INSTALL_MANIFEST_CONTENT}")
 endif()

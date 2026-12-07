@@ -51,14 +51,14 @@ add_library(ryml::ryml STATIC IMPORTED)
 
 set_target_properties(ryml::ryml PROPERTIES
   INTERFACE_COMPILE_FEATURES "cxx_std_17"
-  INTERFACE_INCLUDE_DIRECTORIES "C:/Users/villa/Desktop/MyRO/server/3rdparty/rapidyaml/src;C:/Users/villa/Desktop/MyRO/server/3rdparty/rapidyaml/ext/c4core/src;C:/Users/villa/Desktop/MyRO/server/3rdparty/rapidyaml/ext/c4core/src"
+  INTERFACE_INCLUDE_DIRECTORIES "C:/server/3rdparty/rapidyaml/src;C:/server/3rdparty/rapidyaml/ext/c4core/src;C:/server/3rdparty/rapidyaml/ext/c4core/src"
 )
 
 # Import target "ryml::ryml" for configuration "Debug"
 set_property(TARGET ryml::ryml APPEND PROPERTY IMPORTED_CONFIGURATIONS DEBUG)
 set_target_properties(ryml::ryml PROPERTIES
   IMPORTED_LINK_INTERFACE_LANGUAGES_DEBUG "CXX"
-  IMPORTED_LOCATION_DEBUG "C:/Users/villa/Desktop/MyRO/server/lib/rymld.lib"
+  IMPORTED_LOCATION_DEBUG "C:/server/lib/rymld.lib"
   )
 
 # This file does not depend on other imported targets which have

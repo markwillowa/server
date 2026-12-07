@@ -521,7 +521,7 @@
 			"destination" : "lib",
 			"paths" : 
 			[
-				"C:/Users/villa/Desktop/MyRO/server/lib/rymld.lib"
+				"C:/server/lib/rymld.lib"
 			],
 			"targetId" : "ryml::@53f7b59fdef72150fd83",
 			"targetIndex" : 11,

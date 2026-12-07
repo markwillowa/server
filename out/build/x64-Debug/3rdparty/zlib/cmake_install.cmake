@@ -1,8 +1,8 @@
-# Install script for directory: C:/Users/villa/Desktop/MyRO/server/3rdparty/zlib
+# Install script for directory: C:/server/3rdparty/zlib
 
 # Set the install prefix
 if(NOT DEFINED CMAKE_INSTALL_PREFIX)
-  set(CMAKE_INSTALL_PREFIX "C:/Users/villa/Desktop/MyRO/server/out/build/x64-Debug/install")
+  set(CMAKE_INSTALL_PREFIX "C:/server/out/build/x64-Debug/install")
 endif()
 string(REGEX REPLACE "/$" "" CMAKE_INSTALL_PREFIX "${CMAKE_INSTALL_PREFIX}")
 
@@ -35,6 +35,6 @@ endif()
 string(REPLACE ";" "\n" CMAKE_INSTALL_MANIFEST_CONTENT
        "${CMAKE_INSTALL_MANIFEST_FILES}")
 if(CMAKE_INSTALL_LOCAL_ONLY)
-  file(WRITE "C:/Users/villa/Desktop/MyRO/server/out/build/x64-Debug/3rdparty/zlib/install_local_manifest.txt"
+  file(WRITE "C:/server/out/build/x64-Debug/3rdparty/zlib/install_local_manifest.txt"
      "${CMAKE_INSTALL_MANIFEST_CONTENT}")
 endif()

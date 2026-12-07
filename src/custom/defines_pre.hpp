@@ -10,10 +10,10 @@
  **/
 
 // Enable ExtendCashShopPreview (src\config\core.hpp)
-#define ENABLE_CASHSHOP_PREVIEW_PATCH
+//#define ENABLE_CASHSHOP_PREVIEW_PATCH
 
 // Change default PACKETVER (src\config\packets.hpp)
-#define PACKETVER 20100730
+#define PACKETVER 20200520
 
 // Enable Pre-Renewal (src\config\renewal.hpp)
 #define PRERE

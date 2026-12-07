@@ -7,7 +7,7 @@
 		],
 		"files" : 
 		[
-			"src/login/CMakeLists.txt"
+			"src/char/CMakeLists.txt"
 		],
 		"nodes" : 
 		[
@@ -17,7 +17,7 @@
 			{
 				"command" : 0,
 				"file" : 0,
-				"line" : 29,
+				"line" : 34,
 				"parent" : 0
 			}
 		]
@@ -31,23 +31,23 @@
 	[
 		{
 			"backtrace" : 1,
-			"component" : "Runtime_loginserver",
+			"component" : "Runtime_charserver",
 			"destination" : ".",
 			"paths" : 
 			[
-				"C:/Users/villa/Desktop/MyRO/server/login-server.exe"
+				"C:/server/char-server.exe"
 			],
-			"targetId" : "login-server::@b49ffc661df6bab7e8e2",
-			"targetIndex" : 7,
+			"targetId" : "char-server::@d03abcc085423b291df8",
+			"targetIndex" : 2,
 			"type" : "target"
 		},
 		{
 			"backtrace" : 1,
-			"component" : "Runtime_loginserver",
+			"component" : "Runtime_charserver",
 			"cxxModuleBmiTarget" : 
 			{
-				"id" : "login-server::@b49ffc661df6bab7e8e2",
-				"index" : 7
+				"id" : "char-server::@d03abcc085423b291df8",
+				"index" : 2
 			},
 			"destination" : ".",
 			"type" : "cxxModuleBmi"
@@ -55,7 +55,7 @@
 	],
 	"paths" : 
 	{
-		"build" : "src/login",
-		"source" : "src/login"
+		"build" : "src/char",
+		"source" : "src/char"
 	}
 }

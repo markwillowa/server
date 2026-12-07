@@ -35,7 +35,7 @@
 			"destination" : ".",
 			"paths" : 
 			[
-				"C:/Users/villa/Desktop/MyRO/server/web-server.exe"
+				"C:/server/web-server.exe"
 			],
 			"targetId" : "web-server::@30cab77be7adbc5a5c26",
 			"targetIndex" : 13,

@@ -12,7 +12,7 @@
 	"artifacts" : 
 	[
 		{
-			"path" : "C:/Users/villa/Desktop/MyRO/server/lib/c4cored.lib"
+			"path" : "C:/server/lib/c4cored.lib"
 		}
 	],
 	"backtrace" : 3,
@@ -121,7 +121,7 @@
 			[
 				{
 					"backtrace" : 6,
-					"path" : "C:/Users/villa/Desktop/MyRO/server/3rdparty/rapidyaml/ext/c4core/src"
+					"path" : "C:/server/3rdparty/rapidyaml/ext/c4core/src"
 				}
 			],
 			"language" : "CXX",
@@ -162,7 +162,7 @@
 		],
 		"prefix" : 
 		{
-			"path" : "C:/Users/villa/Desktop/MyRO/server/out/build/x64-Debug/install"
+			"path" : "C:/server/out/build/x64-Debug/install"
 		}
 	},
 	"name" : "c4core",

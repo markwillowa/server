@@ -12,7 +12,7 @@
 	"artifacts" : 
 	[
 		{
-			"path" : "C:/Users/villa/Desktop/MyRO/server/lib/minicored.lib"
+			"path" : "C:/server/lib/minicored.lib"
 		}
 	],
 	"backtrace" : 1,
@@ -116,35 +116,35 @@
 			[
 				{
 					"backtrace" : 4,
-					"path" : "C:/Users/villa/Desktop/MyRO/server/src/common"
+					"path" : "C:/server/src/common"
 				},
 				{
 					"backtrace" : 4,
-					"path" : "C:/Users/villa/Desktop/MyRO/server/3rdparty/libconfig"
+					"path" : "C:/server/3rdparty/libconfig"
 				},
 				{
 					"backtrace" : 4,
-					"path" : "C:/Users/villa/Desktop/MyRO/server/src/common/winapi.hpp"
+					"path" : "C:/server/src/common/winapi.hpp"
 				},
 				{
 					"backtrace" : 5,
-					"path" : "C:/Users/villa/Desktop/MyRO/server/out/build/x64-Debug/src/common"
+					"path" : "C:/server/out/build/x64-Debug/src/common"
 				},
 				{
 					"backtrace" : 5,
-					"path" : "C:/Users/villa/Desktop/MyRO/server/src"
+					"path" : "C:/server/src"
 				},
 				{
 					"backtrace" : 5,
-					"path" : "C:/Users/villa/Desktop/MyRO/server/3rdparty/yaml-cpp/include"
+					"path" : "C:/server/3rdparty/yaml-cpp/include"
 				},
 				{
 					"backtrace" : 5,
-					"path" : "C:/Users/villa/Desktop/MyRO/server/3rdparty/zlib/include"
+					"path" : "C:/server/3rdparty/zlib/include"
 				},
 				{
 					"backtrace" : 6,
-					"path" : "C:/Users/villa/Desktop/MyRO/server/3rdparty/mysql/include"
+					"path" : "C:/server/3rdparty/mysql/include"
 				}
 			],
 			"language" : "CXX",
@@ -194,35 +194,35 @@
 			[
 				{
 					"backtrace" : 4,
-					"path" : "C:/Users/villa/Desktop/MyRO/server/src/common"
+					"path" : "C:/server/src/common"
 				},
 				{
 					"backtrace" : 4,
-					"path" : "C:/Users/villa/Desktop/MyRO/server/3rdparty/libconfig"
+					"path" : "C:/server/3rdparty/libconfig"
 				},
 				{
 					"backtrace" : 4,
-					"path" : "C:/Users/villa/Desktop/MyRO/server/src/common/winapi.hpp"
+					"path" : "C:/server/src/common/winapi.hpp"
 				},
 				{
 					"backtrace" : 5,
-					"path" : "C:/Users/villa/Desktop/MyRO/server/out/build/x64-Debug/src/common"
+					"path" : "C:/server/out/build/x64-Debug/src/common"
 				},
 				{
 					"backtrace" : 5,
-					"path" : "C:/Users/villa/Desktop/MyRO/server/src"
+					"path" : "C:/server/src"
 				},
 				{
 					"backtrace" : 5,
-					"path" : "C:/Users/villa/Desktop/MyRO/server/3rdparty/yaml-cpp/include"
+					"path" : "C:/server/3rdparty/yaml-cpp/include"
 				},
 				{
 					"backtrace" : 5,
-					"path" : "C:/Users/villa/Desktop/MyRO/server/3rdparty/zlib/include"
+					"path" : "C:/server/3rdparty/zlib/include"
 				},
 				{
 					"backtrace" : 6,
-					"path" : "C:/Users/villa/Desktop/MyRO/server/3rdparty/mysql/include"
+					"path" : "C:/server/3rdparty/mysql/include"
 				}
 			],
 			"language" : "C",

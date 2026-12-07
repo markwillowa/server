@@ -1234,8 +1234,8 @@
 	"kind" : "cmakeFiles",
 	"paths" : 
 	{
-		"build" : "C:/Users/villa/Desktop/MyRO/server/out/build/x64-Debug",
-		"source" : "C:/Users/villa/Desktop/MyRO/server"
+		"build" : "C:/server/out/build/x64-Debug",
+		"source" : "C:/server"
 	},
 	"version" : 
 	{

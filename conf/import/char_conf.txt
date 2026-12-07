@@ -12,12 +12,12 @@ server_name: My Ragnarok Online
 // The character server connects to the login server using this IP address.
 // NOTE: This is useful when you are running behind a firewall or are on
 // a machine with multiple interfaces.
-login_ip: 127.0.0.1
+login_ip: 13.211.129.18
 
 // Character Server IP
 // The IP address which clients will use to connect.
 // Set this to what your server's public IP address is.
-char_ip: 127.0.0.1
+char_ip: 13.211.129.18
 
 // To log the character server?
 log_char: no

@@ -51,14 +51,14 @@ add_library(c4core::c4core STATIC IMPORTED)
 
 set_target_properties(c4core::c4core PROPERTIES
   INTERFACE_COMPILE_FEATURES "cxx_std_17"
-  INTERFACE_INCLUDE_DIRECTORIES "C:/Users/villa/Desktop/MyRO/server/3rdparty/rapidyaml/ext/c4core/src"
+  INTERFACE_INCLUDE_DIRECTORIES "C:/server/3rdparty/rapidyaml/ext/c4core/src"
 )
 
 # Import target "c4core::c4core" for configuration "Debug"
 set_property(TARGET c4core::c4core APPEND PROPERTY IMPORTED_CONFIGURATIONS DEBUG)
 set_target_properties(c4core::c4core PROPERTIES
   IMPORTED_LINK_INTERFACE_LANGUAGES_DEBUG "CXX"
-  IMPORTED_LOCATION_DEBUG "C:/Users/villa/Desktop/MyRO/server/lib/c4cored.lib"
+  IMPORTED_LOCATION_DEBUG "C:/server/lib/c4cored.lib"
   )
 
 # This file does not depend on other imported targets which have

@@ -7,7 +7,7 @@
 		],
 		"files" : 
 		[
-			"src/char/CMakeLists.txt"
+			"src/map/CMakeLists.txt"
 		],
 		"nodes" : 
 		[
@@ -17,7 +17,7 @@
 			{
 				"command" : 0,
 				"file" : 0,
-				"line" : 34,
+				"line" : 48,
 				"parent" : 0
 			}
 		]
@@ -31,23 +31,23 @@
 	[
 		{
 			"backtrace" : 1,
-			"component" : "Runtime_charserver",
+			"component" : "Runtime_mapserver",
 			"destination" : ".",
 			"paths" : 
 			[
-				"C:/Users/villa/Desktop/MyRO/server/char-server.exe"
+				"C:/server/map-server.exe"
 			],
-			"targetId" : "char-server::@d03abcc085423b291df8",
-			"targetIndex" : 2,
+			"targetId" : "map-server::@49e5eb6817f363ea937d",
+			"targetIndex" : 8,
 			"type" : "target"
 		},
 		{
 			"backtrace" : 1,
-			"component" : "Runtime_charserver",
+			"component" : "Runtime_mapserver",
 			"cxxModuleBmiTarget" : 
 			{
-				"id" : "char-server::@d03abcc085423b291df8",
-				"index" : 2
+				"id" : "map-server::@49e5eb6817f363ea937d",
+				"index" : 8
 			},
 			"destination" : ".",
 			"type" : "cxxModuleBmi"
@@ -55,7 +55,7 @@
 	],
 	"paths" : 
 	{
-		"build" : "src/char",
-		"source" : "src/char"
+		"build" : "src/map",
+		"source" : "src/map"
 	}
 }

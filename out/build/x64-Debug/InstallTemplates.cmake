@@ -1,5 +1,5 @@
 macro( INSTALL_TEMPLATE _SRC _DST )
-  set( SRC "C:/Users/villa/Desktop/MyRO/server/${_SRC}" )
+  set( SRC "C:/server/${_SRC}" )
   set( DST "${CMAKE_INSTALL_PREFIX}/${_DST}" )
   if( EXISTS "${DST}" )
     message( "-- Already exists: ${DST}" )

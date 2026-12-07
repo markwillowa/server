@@ -2,10 +2,10 @@
 	"artifacts" : 
 	[
 		{
-			"path" : "C:/Users/villa/Desktop/MyRO/server/mapcache.exe"
+			"path" : "C:/server/csv2yaml.exe"
 		},
 		{
-			"path" : "C:/Users/villa/Desktop/MyRO/server/mapcache.pdb"
+			"path" : "C:/server/csv2yaml.pdb"
 		}
 	],
 	"backtrace" : 1,
@@ -30,13 +30,13 @@
 			{
 				"command" : 0,
 				"file" : 0,
-				"line" : 33,
+				"line" : 40,
 				"parent" : 0
 			},
 			{
 				"command" : 1,
 				"file" : 0,
-				"line" : 60,
+				"line" : 65,
 				"parent" : 0
 			},
 			{
@@ -48,13 +48,13 @@
 			{
 				"command" : 2,
 				"file" : 0,
-				"line" : 34,
+				"line" : 41,
 				"parent" : 0
 			},
 			{
 				"command" : 3,
 				"file" : 0,
-				"line" : 35,
+				"line" : 42,
 				"parent" : 0
 			}
 		]
@@ -95,35 +95,35 @@
 			[
 				{
 					"backtrace" : 4,
-					"path" : "C:/Users/villa/Desktop/MyRO/server/3rdparty/yaml-cpp/include"
+					"path" : "C:/server/3rdparty/yaml-cpp/include"
 				},
 				{
 					"backtrace" : 4,
-					"path" : "C:/Users/villa/Desktop/MyRO/server/3rdparty/zlib/include"
+					"path" : "C:/server/3rdparty/zlib/include"
 				},
 				{
 					"backtrace" : 4,
-					"path" : "C:/Users/villa/Desktop/MyRO/server/src"
+					"path" : "C:/server/src"
 				},
 				{
 					"backtrace" : 4,
-					"path" : "C:/Users/villa/Desktop/MyRO/server/3rdparty/rapidyaml/src"
+					"path" : "C:/server/3rdparty/rapidyaml/src"
 				},
 				{
 					"backtrace" : 4,
-					"path" : "C:/Users/villa/Desktop/MyRO/server/3rdparty/rapidyaml/ext/c4core/src"
+					"path" : "C:/server/3rdparty/rapidyaml/ext/c4core/src"
 				},
 				{
 					"backtrace" : 4,
-					"path" : "C:/Users/villa/Desktop/MyRO/server/src/common"
+					"path" : "C:/server/src/common"
 				},
 				{
 					"backtrace" : 4,
-					"path" : "C:/Users/villa/Desktop/MyRO/server/3rdparty/libconfig"
+					"path" : "C:/server/3rdparty/libconfig"
 				},
 				{
 					"backtrace" : 4,
-					"path" : "C:/Users/villa/Desktop/MyRO/server/src/common/winapi.hpp"
+					"path" : "C:/server/src/common/winapi.hpp"
 				}
 			],
 			"language" : "CXX",
@@ -161,7 +161,7 @@
 			"id" : "minicore::@af79f3804eddddbfa7f1"
 		}
 	],
-	"id" : "mapcache::@312d1879a87bc0da48b6",
+	"id" : "csv2yaml::@312d1879a87bc0da48b6",
 	"install" : 
 	{
 		"destinations" : 
@@ -173,7 +173,7 @@
 		],
 		"prefix" : 
 		{
-			"path" : "C:/Users/villa/Desktop/MyRO/server/out/build/x64-Debug/install"
+			"path" : "C:/server/out/build/x64-Debug/install"
 		}
 	},
 	"link" : 
@@ -204,22 +204,22 @@
 			},
 			{
 				"backtrace" : 3,
-				"fragment" : "C:\\Users\\villa\\Desktop\\MyRO\\server\\3rdparty\\zlib\\lib\\x64\\zlib.lib",
+				"fragment" : "C:\\server\\3rdparty\\zlib\\lib\\x64\\zlib.lib",
 				"role" : "libraries"
 			},
 			{
 				"backtrace" : 3,
-				"fragment" : "C:\\Users\\villa\\Desktop\\MyRO\\server\\lib\\yaml-cppd.lib",
+				"fragment" : "C:\\server\\lib\\yaml-cppd.lib",
 				"role" : "libraries"
 			},
 			{
 				"backtrace" : 3,
-				"fragment" : "C:\\Users\\villa\\Desktop\\MyRO\\server\\lib\\rymld.lib",
+				"fragment" : "C:\\server\\lib\\rymld.lib",
 				"role" : "libraries"
 			},
 			{
 				"backtrace" : 3,
-				"fragment" : "C:\\Users\\villa\\Desktop\\MyRO\\server\\lib\\minicored.lib",
+				"fragment" : "C:\\server\\lib\\minicored.lib",
 				"role" : "libraries"
 			},
 			{
@@ -236,8 +236,8 @@
 			"id" : "tools::@312d1879a87bc0da48b6"
 		}
 	],
-	"name" : "mapcache",
-	"nameOnDisk" : "mapcache.exe",
+	"name" : "csv2yaml",
+	"nameOnDisk" : "csv2yaml.exe",
 	"paths" : 
 	{
 		"build" : "src/tool",
@@ -263,7 +263,7 @@
 		{
 			"backtrace" : 5,
 			"compileGroupIndex" : 0,
-			"path" : "src/tool/mapcache.cpp",
+			"path" : "src/tool/csv2yaml.cpp",
 			"sourceGroupIndex" : 0
 		},
 		{

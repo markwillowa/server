@@ -12,7 +12,7 @@
 	"artifacts" : 
 	[
 		{
-			"path" : "C:/Users/villa/Desktop/MyRO/server/lib/commond.lib"
+			"path" : "C:/server/lib/commond.lib"
 		}
 	],
 	"backtrace" : 1,
@@ -120,35 +120,35 @@
 			[
 				{
 					"backtrace" : 5,
-					"path" : "C:/Users/villa/Desktop/MyRO/server/out/build/x64-Debug/src/common"
+					"path" : "C:/server/out/build/x64-Debug/src/common"
 				},
 				{
 					"backtrace" : 5,
-					"path" : "C:/Users/villa/Desktop/MyRO/server/src"
+					"path" : "C:/server/src"
 				},
 				{
 					"backtrace" : 5,
-					"path" : "C:/Users/villa/Desktop/MyRO/server/3rdparty/yaml-cpp/include"
+					"path" : "C:/server/3rdparty/yaml-cpp/include"
 				},
 				{
 					"backtrace" : 5,
-					"path" : "C:/Users/villa/Desktop/MyRO/server/3rdparty/zlib/include"
+					"path" : "C:/server/3rdparty/zlib/include"
 				},
 				{
 					"backtrace" : 5,
-					"path" : "C:/Users/villa/Desktop/MyRO/server/3rdparty/libconfig"
+					"path" : "C:/server/3rdparty/libconfig"
 				},
 				{
 					"backtrace" : 6,
-					"path" : "C:/Users/villa/Desktop/MyRO/server/3rdparty/mysql/include"
+					"path" : "C:/server/3rdparty/mysql/include"
 				},
 				{
 					"backtrace" : 3,
-					"path" : "C:/Users/villa/Desktop/MyRO/server/3rdparty/rapidyaml/src"
+					"path" : "C:/server/3rdparty/rapidyaml/src"
 				},
 				{
 					"backtrace" : 3,
-					"path" : "C:/Users/villa/Desktop/MyRO/server/3rdparty/rapidyaml/ext/c4core/src"
+					"path" : "C:/server/3rdparty/rapidyaml/ext/c4core/src"
 				}
 			],
 			"language" : "CXX",
@@ -209,7 +209,7 @@
 		},
 		{
 			"backtrace" : 3,
-			"fragment" : "C:/Users/villa/Desktop/MyRO/server/3rdparty/mysql/lib/x64/libmysql.lib"
+			"fragment" : "C:/server/3rdparty/mysql/lib/x64/libmysql.lib"
 		},
 		{
 			"backtrace" : 3,
@@ -236,7 +236,7 @@
 		},
 		{
 			"backtrace" : 3,
-			"fragment" : "C:/Users/villa/Desktop/MyRO/server/3rdparty/mysql/lib/x64/libmysql.lib"
+			"fragment" : "C:/server/3rdparty/mysql/lib/x64/libmysql.lib"
 		},
 		{
 			"backtrace" : 3,

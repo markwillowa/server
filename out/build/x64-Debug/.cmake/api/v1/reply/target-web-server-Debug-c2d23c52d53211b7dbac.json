@@ -2,10 +2,10 @@
 	"artifacts" : 
 	[
 		{
-			"path" : "C:/Users/villa/Desktop/MyRO/server/login-server.exe"
+			"path" : "C:/server/web-server.exe"
 		},
 		{
-			"path" : "C:/Users/villa/Desktop/MyRO/server/login-server.pdb"
+			"path" : "C:/server/web-server.pdb"
 		}
 	],
 	"backtrace" : 1,
@@ -21,7 +21,7 @@
 		],
 		"files" : 
 		[
-			"src/login/CMakeLists.txt",
+			"src/web/CMakeLists.txt",
 			"src/common/CMakeLists.txt"
 		],
 		"nodes" : 
@@ -32,19 +32,19 @@
 			{
 				"command" : 0,
 				"file" : 0,
-				"line" : 23,
+				"line" : 28,
 				"parent" : 0
 			},
 			{
 				"command" : 1,
 				"file" : 0,
-				"line" : 29,
+				"line" : 35,
 				"parent" : 0
 			},
 			{
 				"command" : 2,
 				"file" : 0,
-				"line" : 25,
+				"line" : 31,
 				"parent" : 0
 			},
 			{
@@ -65,13 +65,13 @@
 			{
 				"command" : 3,
 				"file" : 0,
-				"line" : 24,
+				"line" : 30,
 				"parent" : 0
 			},
 			{
 				"command" : 4,
 				"file" : 0,
-				"line" : 21,
+				"line" : 25,
 				"parent" : 0
 			}
 		]
@@ -86,6 +86,14 @@
 		{
 			"backtrace" : 3,
 			"id" : "common::@af79f3804eddddbfa7f1"
+		},
+		{
+			"backtrace" : 3,
+			"id" : "yaml-cpp::@addeabc058b455b1cfd8"
+		},
+		{
+			"backtrace" : 3,
+			"id" : "httplib::@56dc7c034d08ebb68a4b"
 		}
 	],
 	"compileGroups" : 
@@ -97,7 +105,7 @@
 					"fragment" : "/DWIN32 /D_WINDOWS /W3 /GR /EHsc /MDd /Zi /Ob0 /Od /RTC1 -std:c++17"
 				},
 				{
-					"fragment" : " -DFD_SETSIZE=4096 -D_CRT_SECURE_NO_DEPRECATE -D_CRT_NONSTDC_NO_DEPRECATE -DHAVE_STRNLEN -DHAVE_GETPID -DLIBCONFIG_STATIC -DWITH_SQL"
+					"fragment" : " -DFD_SETSIZE=4096 -D_CRT_SECURE_NO_DEPRECATE -D_CRT_NONSTDC_NO_DEPRECATE -DHAVE_STRNLEN -DHAVE_GETPID -DLIBCONFIG_STATIC"
 				}
 			],
 			"defines" : 
@@ -111,31 +119,39 @@
 			[
 				{
 					"backtrace" : 8,
-					"path" : "C:/Users/villa/Desktop/MyRO/server/out/build/x64-Debug/src/common"
+					"path" : "C:/server/out/build/x64-Debug/src/common"
 				},
 				{
 					"backtrace" : 8,
-					"path" : "C:/Users/villa/Desktop/MyRO/server/3rdparty/libconfig"
+					"path" : "C:/server/3rdparty/libconfig"
 				},
 				{
 					"backtrace" : 8,
-					"path" : "C:/Users/villa/Desktop/MyRO/server/3rdparty/yaml-cpp/include"
+					"path" : "C:/server/3rdparty/yaml-cpp/include"
 				},
 				{
 					"backtrace" : 8,
-					"path" : "C:/Users/villa/Desktop/MyRO/server/src"
+					"path" : "C:/server/3rdparty/httplib"
 				},
 				{
 					"backtrace" : 8,
-					"path" : "C:/Users/villa/Desktop/MyRO/server/3rdparty/mysql/include"
+					"path" : "C:/server/3rdparty/json/include"
+				},
+				{
+					"backtrace" : 8,
+					"path" : "C:/server/src"
+				},
+				{
+					"backtrace" : 8,
+					"path" : "C:/server/3rdparty/mysql/include"
 				},
 				{
 					"backtrace" : 3,
-					"path" : "C:/Users/villa/Desktop/MyRO/server/3rdparty/rapidyaml/src"
+					"path" : "C:/server/3rdparty/rapidyaml/src"
 				},
 				{
 					"backtrace" : 3,
-					"path" : "C:/Users/villa/Desktop/MyRO/server/3rdparty/rapidyaml/ext/c4core/src"
+					"path" : "C:/server/3rdparty/rapidyaml/ext/c4core/src"
 				}
 			],
 			"language" : "CXX",
@@ -149,36 +165,42 @@
 			},
 			"sourceIndexes" : 
 			[
-				39,
-				40,
-				41,
-				42,
 				43,
 				44,
-				45
+				45,
+				46,
+				47,
+				48,
+				49,
+				50,
+				51
 			]
 		}
 	],
 	"dependencies" : 
 	[
 		{
+			"backtrace" : 7,
+			"id" : "httplib::@56dc7c034d08ebb68a4b"
+		},
+		{
 			"backtrace" : 3,
 			"id" : "ryml::@53f7b59fdef72150fd83"
 		},
 		{
-			"backtrace" : 3,
-			"id" : "yaml-cpp::@addeabc058b455b1cfd8"
-		},
-		{
 			"backtrace" : 7,
-			"id" : "common::@af79f3804eddddbfa7f1"
+			"id" : "yaml-cpp::@addeabc058b455b1cfd8"
 		},
 		{
 			"backtrace" : 3,
 			"id" : "common_base::@af79f3804eddddbfa7f1"
+		},
+		{
+			"backtrace" : 7,
+			"id" : "common::@af79f3804eddddbfa7f1"
 		}
 	],
-	"id" : "login-server::@b49ffc661df6bab7e8e2",
+	"id" : "web-server::@30cab77be7adbc5a5c26",
 	"install" : 
 	{
 		"destinations" : 
@@ -190,7 +212,7 @@
 		],
 		"prefix" : 
 		{
-			"path" : "C:/Users/villa/Desktop/MyRO/server/out/build/x64-Debug/install"
+			"path" : "C:/server/out/build/x64-Debug/install"
 		}
 	},
 	"link" : 
@@ -221,22 +243,32 @@
 			},
 			{
 				"backtrace" : 3,
-				"fragment" : "C:\\Users\\villa\\Desktop\\MyRO\\server\\3rdparty\\mysql\\lib\\x64\\libmysql.lib",
+				"fragment" : "C:\\server\\3rdparty\\mysql\\lib\\x64\\libmysql.lib",
 				"role" : "libraries"
 			},
 			{
 				"backtrace" : 3,
-				"fragment" : "C:\\Users\\villa\\Desktop\\MyRO\\server\\lib\\commond.lib",
+				"fragment" : "C:\\server\\lib\\commond.lib",
 				"role" : "libraries"
 			},
 			{
 				"backtrace" : 3,
-				"fragment" : "C:\\Users\\villa\\Desktop\\MyRO\\server\\3rdparty\\mysql\\lib\\x64\\libmysql.lib",
+				"fragment" : "C:\\server\\lib\\yaml-cppd.lib",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 3,
+				"fragment" : "C:\\server\\lib\\httplibd.lib",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 3,
+				"fragment" : "C:\\server\\3rdparty\\mysql\\lib\\x64\\libmysql.lib",
 				"role" : "libraries"
 			},
 			{
 				"backtrace" : 5,
-				"fragment" : "C:\\Users\\villa\\Desktop\\MyRO\\server\\lib\\common_based.lib",
+				"fragment" : "C:\\server\\lib\\common_based.lib",
 				"role" : "libraries"
 			},
 			{
@@ -250,18 +282,18 @@
 				"role" : "libraries"
 			},
 			{
+				"backtrace" : 3,
+				"fragment" : "C:\\server\\lib\\yaml-cppd.lib",
+				"role" : "libraries"
+			},
+			{
 				"backtrace" : 6,
-				"fragment" : "C:\\Users\\villa\\Desktop\\MyRO\\server\\3rdparty\\zlib\\lib\\x64\\zlib.lib",
+				"fragment" : "C:\\server\\3rdparty\\zlib\\lib\\x64\\zlib.lib",
 				"role" : "libraries"
 			},
 			{
 				"backtrace" : 5,
-				"fragment" : "C:\\Users\\villa\\Desktop\\MyRO\\server\\lib\\yaml-cppd.lib",
-				"role" : "libraries"
-			},
-			{
-				"backtrace" : 5,
-				"fragment" : "C:\\Users\\villa\\Desktop\\MyRO\\server\\lib\\rymld.lib",
+				"fragment" : "C:\\server\\lib\\rymld.lib",
 				"role" : "libraries"
 			},
 			{
@@ -283,17 +315,33 @@
 		},
 		{
 			"backtrace" : 3,
-			"fragment" : "C:/Users/villa/Desktop/MyRO/server/3rdparty/mysql/lib/x64/libmysql.lib"
+			"fragment" : "C:/server/3rdparty/mysql/lib/x64/libmysql.lib"
 		},
 		{
 			"backtrace" : 3,
 			"id" : "common::@af79f3804eddddbfa7f1"
+		},
+		{
+			"backtrace" : 3,
+			"id" : "yaml-cpp::@addeabc058b455b1cfd8"
+		},
+		{
+			"backtrace" : 3,
+			"id" : "httplib::@56dc7c034d08ebb68a4b"
 		}
 	],
-	"name" : "login-server",
-	"nameOnDisk" : "login-server.exe",
+	"name" : "web-server",
+	"nameOnDisk" : "web-server.exe",
 	"orderDependencies" : 
 	[
+		{
+			"backtrace" : 7,
+			"id" : "httplib::@56dc7c034d08ebb68a4b"
+		},
+		{
+			"backtrace" : 7,
+			"id" : "yaml-cpp::@addeabc058b455b1cfd8"
+		},
 		{
 			"backtrace" : 7,
 			"id" : "common::@af79f3804eddddbfa7f1"
@@ -301,8 +349,8 @@
 	],
 	"paths" : 
 	{
-		"build" : "src/login",
-		"source" : "src/login"
+		"build" : "src/web",
+		"source" : "src/web"
 	},
 	"sourceGroups" : 
 	[
@@ -345,7 +393,7 @@
 			]
 		},
 		{
-			"name" : "login",
+			"name" : "web",
 			"sourceIndexes" : 
 			[
 				32,
@@ -361,7 +409,13 @@
 				42,
 				43,
 				44,
-				45
+				45,
+				46,
+				47,
+				48,
+				49,
+				50,
+				51
 			]
 		}
 	],
@@ -529,79 +583,111 @@
 		},
 		{
 			"backtrace" : 1,
-			"path" : "src/login/account.hpp",
+			"path" : "src/web/auth.hpp",
 			"sourceGroupIndex" : 1
 		},
 		{
 			"backtrace" : 1,
-			"path" : "src/login/ipban.hpp",
+			"path" : "src/web/charconfig_controller.hpp",
 			"sourceGroupIndex" : 1
 		},
 		{
 			"backtrace" : 1,
-			"path" : "src/login/login.hpp",
+			"path" : "src/web/emblem_controller.hpp",
 			"sourceGroupIndex" : 1
 		},
 		{
 			"backtrace" : 1,
-			"path" : "src/login/loginchrif.hpp",
+			"path" : "src/web/http.hpp",
 			"sourceGroupIndex" : 1
 		},
 		{
 			"backtrace" : 1,
-			"path" : "src/login/loginclif.hpp",
+			"path" : "src/web/merchantstore_controller.hpp",
 			"sourceGroupIndex" : 1
 		},
 		{
 			"backtrace" : 1,
-			"path" : "src/login/logincnslif.hpp",
+			"path" : "src/web/partybooking_controller.hpp",
 			"sourceGroupIndex" : 1
 		},
 		{
 			"backtrace" : 1,
-			"path" : "src/login/loginlog.hpp",
+			"path" : "src/web/sqllock.hpp",
 			"sourceGroupIndex" : 1
 		},
 		{
 			"backtrace" : 1,
-			"compileGroupIndex" : 0,
-			"path" : "src/login/account.cpp",
+			"path" : "src/web/userconfig_controller.hpp",
 			"sourceGroupIndex" : 1
 		},
 		{
 			"backtrace" : 1,
-			"compileGroupIndex" : 0,
-			"path" : "src/login/ipban.cpp",
+			"path" : "src/web/web.hpp",
 			"sourceGroupIndex" : 1
 		},
 		{
 			"backtrace" : 1,
-			"compileGroupIndex" : 0,
-			"path" : "src/login/login.cpp",
+			"path" : "src/web/webcnslif.hpp",
 			"sourceGroupIndex" : 1
 		},
 		{
 			"backtrace" : 1,
-			"compileGroupIndex" : 0,
-			"path" : "src/login/loginchrif.cpp",
-			"sourceGroupIndex" : 1
-		},
-		{
-			"backtrace" : 1,
-			"compileGroupIndex" : 0,
-			"path" : "src/login/loginclif.cpp",
+			"path" : "src/web/webutils.hpp",
 			"sourceGroupIndex" : 1
 		},
 		{
 			"backtrace" : 1,
 			"compileGroupIndex" : 0,
-			"path" : "src/login/logincnslif.cpp",
+			"path" : "src/web/auth.cpp",
 			"sourceGroupIndex" : 1
 		},
 		{
 			"backtrace" : 1,
 			"compileGroupIndex" : 0,
-			"path" : "src/login/loginlog.cpp",
+			"path" : "src/web/charconfig_controller.cpp",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"compileGroupIndex" : 0,
+			"path" : "src/web/emblem_controller.cpp",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"compileGroupIndex" : 0,
+			"path" : "src/web/merchantstore_controller.cpp",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"compileGroupIndex" : 0,
+			"path" : "src/web/partybooking_controller.cpp",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"compileGroupIndex" : 0,
+			"path" : "src/web/sqllock.cpp",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"compileGroupIndex" : 0,
+			"path" : "src/web/userconfig_controller.cpp",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"compileGroupIndex" : 0,
+			"path" : "src/web/web.cpp",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"compileGroupIndex" : 0,
+			"path" : "src/web/webutils.cpp",
 			"sourceGroupIndex" : 1
 		}
 	],

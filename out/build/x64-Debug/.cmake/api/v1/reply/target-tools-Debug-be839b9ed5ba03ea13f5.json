@@ -64,7 +64,7 @@
 		},
 		{
 			"backtrace" : 2,
-			"fragment" : "C:/Users/villa/Desktop/MyRO/server/3rdparty/zlib/lib/x64/zlib.lib"
+			"fragment" : "C:/server/3rdparty/zlib/lib/x64/zlib.lib"
 		},
 		{
 			"backtrace" : 2,

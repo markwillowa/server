@@ -239,7 +239,7 @@
 				}
 			],
 			"type" : "INTERNAL",
-			"value" : "C:/Users/villa/Desktop/MyRO/server/src/char"
+			"value" : "C:/server/src/char"
 		},
 		{
 			"name" : "CMAKE_AR",
@@ -255,7 +255,7 @@
 				}
 			],
 			"type" : "FILEPATH",
-			"value" : "C:/Program Files/Microsoft Visual Studio/18/Community/VC/Tools/MSVC/14.51.36231/bin/Hostx64/x64/lib.exe"
+			"value" : "C:/Program Files/Microsoft Visual Studio/18/Community/VC/Tools/MSVC/14.52.37025/bin/Hostx64/x64/lib.exe"
 		},
 		{
 			"name" : "CMAKE_BUILD_TYPE",
@@ -279,7 +279,7 @@
 				}
 			],
 			"type" : "INTERNAL",
-			"value" : "c:/Users/villa/Desktop/MyRO/server/out/build/x64-Debug"
+			"value" : "c:/server/out/build/x64-Debug"
 		},
 		{
 			"name" : "CMAKE_CACHE_MAJOR_VERSION",
@@ -367,7 +367,7 @@
 				}
 			],
 			"type" : "STRING",
-			"value" : "C:/Program Files/Microsoft Visual Studio/18/Community/VC/Tools/MSVC/14.51.36231/bin/Hostx64/x64/cl.exe"
+			"value" : "C:/Program Files/Microsoft Visual Studio/18/Community/VC/Tools/MSVC/14.52.37025/bin/Hostx64/x64/cl.exe"
 		},
 		{
 			"name" : "CMAKE_CXX_FLAGS",
@@ -479,7 +479,7 @@
 				}
 			],
 			"type" : "STRING",
-			"value" : "C:/Program Files/Microsoft Visual Studio/18/Community/VC/Tools/MSVC/14.51.36231/bin/Hostx64/x64/cl.exe"
+			"value" : "C:/Program Files/Microsoft Visual Studio/18/Community/VC/Tools/MSVC/14.52.37025/bin/Hostx64/x64/cl.exe"
 		},
 		{
 			"name" : "CMAKE_C_FLAGS",
@@ -723,7 +723,7 @@
 				}
 			],
 			"type" : "STATIC",
-			"value" : "C:/Users/villa/Desktop/MyRO/server/out/build/x64-Debug/CMakeFiles/pkgRedirects"
+			"value" : "C:/server/out/build/x64-Debug/CMakeFiles/pkgRedirects"
 		},
 		{
 			"name" : "CMAKE_GENERATOR",
@@ -819,7 +819,7 @@
 				}
 			],
 			"type" : "INTERNAL",
-			"value" : "C:/Users/villa/Desktop/MyRO/server"
+			"value" : "C:/server"
 		},
 		{
 			"name" : "CMAKE_INSTALL_PREFIX",
@@ -835,7 +835,7 @@
 				}
 			],
 			"type" : "PATH",
-			"value" : "C:/Users/villa/Desktop/MyRO/server/out/build/x64-Debug/install"
+			"value" : "C:/server/out/build/x64-Debug/install"
 		},
 		{
 			"name" : "CMAKE_LINKER",
@@ -851,7 +851,7 @@
 				}
 			],
 			"type" : "FILEPATH",
-			"value" : "C:/Program Files/Microsoft Visual Studio/18/Community/VC/Tools/MSVC/14.51.36231/bin/Hostx64/x64/link.exe"
+			"value" : "C:/Program Files/Microsoft Visual Studio/18/Community/VC/Tools/MSVC/14.52.37025/bin/Hostx64/x64/link.exe"
 		},
 		{
 			"name" : "CMAKE_LIST_FILE_NAME",
@@ -967,7 +967,7 @@
 				}
 			],
 			"type" : "INTERNAL",
-			"value" : "C:/Users/villa/Desktop/MyRO/server/3rdparty/cmake"
+			"value" : "C:/server/3rdparty/cmake"
 		},
 		{
 			"name" : "CMAKE_MT",
@@ -1431,7 +1431,7 @@
 				}
 			],
 			"type" : "INTERNAL",
-			"value" : "C:/Users/villa/Desktop/MyRO/server/out/build/x64-Debug/src/common/version.hpp;C:/Users/villa/Desktop/MyRO/server/src/common/cbasetypes.hpp;C:/Users/villa/Desktop/MyRO/server/src/common/mmo.hpp;C:/Users/villa/Desktop/MyRO/server/src/common/conf.hpp;C:/Users/villa/Desktop/MyRO/server/src/common/core.hpp;C:/Users/villa/Desktop/MyRO/server/src/common/database.hpp;C:/Users/villa/Desktop/MyRO/server/src/common/db.hpp;C:/Users/villa/Desktop/MyRO/server/src/common/des.hpp;C:/Users/villa/Desktop/MyRO/server/src/common/ers.hpp;C:/Users/villa/Desktop/MyRO/server/src/common/grfio.hpp;C:/Users/villa/Desktop/MyRO/server/src/common/malloc.hpp;C:/Users/villa/Desktop/MyRO/server/src/common/mapindex.hpp;C:/Users/villa/Desktop/MyRO/server/src/common/md5calc.hpp;C:/Users/villa/Desktop/MyRO/server/src/common/nullpo.hpp;C:/Users/villa/Desktop/MyRO/server/src/common/random.hpp;C:/Users/villa/Desktop/MyRO/server/src/common/showmsg.hpp;C:/Users/villa/Desktop/MyRO/server/src/common/socket.hpp;C:/Users/villa/Desktop/MyRO/server/src/common/strlib.hpp;C:/Users/villa/Desktop/MyRO/server/src/common/timer.hpp;C:/Users/villa/Desktop/MyRO/server/src/common/utils.hpp;C:/Users/villa/Desktop/MyRO/server/src/common/msg_conf.hpp;C:/Users/villa/Desktop/MyRO/server/src/common/cli.hpp;C:/Users/villa/Desktop/MyRO/server/src/common/utilities.hpp;C:/Users/villa/Desktop/MyRO/server/3rdparty/libconfig/grammar.h;C:/Users/villa/Desktop/MyRO/server/3rdparty/libconfig/libconfig.h;C:/Users/villa/Desktop/MyRO/server/3rdparty/libconfig/parsectx.h;C:/Users/villa/Desktop/MyRO/server/3rdparty/libconfig/scanctx.h;C:/Users/villa/Desktop/MyRO/server/3rdparty/libconfig/scanner.h;C:/Users/villa/Desktop/MyRO/server/3rdparty/libconfig/strbuf.h;C:/Users/villa/Desktop/MyRO/server/3rdparty/libconfig/wincompat.h;C:/Users/villa/Desktop/MyRO/server/src/common/winapi.hpp"
+			"value" : "C:/server/out/build/x64-Debug/src/common/version.hpp;C:/server/src/common/cbasetypes.hpp;C:/server/src/common/mmo.hpp;C:/server/src/common/conf.hpp;C:/server/src/common/core.hpp;C:/server/src/common/database.hpp;C:/server/src/common/db.hpp;C:/server/src/common/des.hpp;C:/server/src/common/ers.hpp;C:/server/src/common/grfio.hpp;C:/server/src/common/malloc.hpp;C:/server/src/common/mapindex.hpp;C:/server/src/common/md5calc.hpp;C:/server/src/common/nullpo.hpp;C:/server/src/common/random.hpp;C:/server/src/common/showmsg.hpp;C:/server/src/common/socket.hpp;C:/server/src/common/strlib.hpp;C:/server/src/common/timer.hpp;C:/server/src/common/utils.hpp;C:/server/src/common/msg_conf.hpp;C:/server/src/common/cli.hpp;C:/server/src/common/utilities.hpp;C:/server/3rdparty/libconfig/grammar.h;C:/server/3rdparty/libconfig/libconfig.h;C:/server/3rdparty/libconfig/parsectx.h;C:/server/3rdparty/libconfig/scanctx.h;C:/server/3rdparty/libconfig/scanner.h;C:/server/3rdparty/libconfig/strbuf.h;C:/server/3rdparty/libconfig/wincompat.h;C:/server/src/common/winapi.hpp"
 		},
 		{
 			"name" : "COMMON_BASE_INCLUDE_DIRS",
@@ -1443,7 +1443,7 @@
 				}
 			],
 			"type" : "INTERNAL",
-			"value" : "C:/Users/villa/Desktop/MyRO/server/3rdparty/libconfig;C:/Users/villa/Desktop/MyRO/server/3rdparty/yaml-cpp/include"
+			"value" : "C:/server/3rdparty/libconfig;C:/server/3rdparty/yaml-cpp/include"
 		},
 		{
 			"name" : "COMMON_BASE_SOURCES",
@@ -1455,7 +1455,7 @@
 				}
 			],
 			"type" : "INTERNAL",
-			"value" : "C:/Users/villa/Desktop/MyRO/server/src/common/conf.cpp;C:/Users/villa/Desktop/MyRO/server/src/common/core.cpp;C:/Users/villa/Desktop/MyRO/server/src/common/database.cpp;C:/Users/villa/Desktop/MyRO/server/src/common/db.cpp;C:/Users/villa/Desktop/MyRO/server/src/common/des.cpp;C:/Users/villa/Desktop/MyRO/server/src/common/ers.cpp;C:/Users/villa/Desktop/MyRO/server/src/common/grfio.cpp;C:/Users/villa/Desktop/MyRO/server/src/common/malloc.cpp;C:/Users/villa/Desktop/MyRO/server/src/common/mapindex.cpp;C:/Users/villa/Desktop/MyRO/server/src/common/md5calc.cpp;C:/Users/villa/Desktop/MyRO/server/src/common/nullpo.cpp;C:/Users/villa/Desktop/MyRO/server/src/common/random.cpp;C:/Users/villa/Desktop/MyRO/server/src/common/showmsg.cpp;C:/Users/villa/Desktop/MyRO/server/src/common/socket.cpp;C:/Users/villa/Desktop/MyRO/server/src/common/strlib.cpp;C:/Users/villa/Desktop/MyRO/server/src/common/timer.cpp;C:/Users/villa/Desktop/MyRO/server/src/common/utils.cpp;C:/Users/villa/Desktop/MyRO/server/src/common/msg_conf.cpp;C:/Users/villa/Desktop/MyRO/server/src/common/cli.cpp;C:/Users/villa/Desktop/MyRO/server/src/common/utilities.cpp;C:/Users/villa/Desktop/MyRO/server/3rdparty/libconfig/grammar.c;C:/Users/villa/Desktop/MyRO/server/3rdparty/libconfig/libconfig.c;C:/Users/villa/Desktop/MyRO/server/3rdparty/libconfig/scanctx.c;C:/Users/villa/Desktop/MyRO/server/3rdparty/libconfig/scanner.c;C:/Users/villa/Desktop/MyRO/server/3rdparty/libconfig/strbuf.c;C:/Users/villa/Desktop/MyRO/server/src/common/winapi.cpp"
+			"value" : "C:/server/src/common/conf.cpp;C:/server/src/common/core.cpp;C:/server/src/common/database.cpp;C:/server/src/common/db.cpp;C:/server/src/common/des.cpp;C:/server/src/common/ers.cpp;C:/server/src/common/grfio.cpp;C:/server/src/common/malloc.cpp;C:/server/src/common/mapindex.cpp;C:/server/src/common/md5calc.cpp;C:/server/src/common/nullpo.cpp;C:/server/src/common/random.cpp;C:/server/src/common/showmsg.cpp;C:/server/src/common/socket.cpp;C:/server/src/common/strlib.cpp;C:/server/src/common/timer.cpp;C:/server/src/common/utils.cpp;C:/server/src/common/msg_conf.cpp;C:/server/src/common/cli.cpp;C:/server/src/common/utilities.cpp;C:/server/3rdparty/libconfig/grammar.c;C:/server/3rdparty/libconfig/libconfig.c;C:/server/3rdparty/libconfig/scanctx.c;C:/server/3rdparty/libconfig/scanner.c;C:/server/3rdparty/libconfig/strbuf.c;C:/server/src/common/winapi.cpp"
 		},
 		{
 			"name" : "COMMON_HEADERS",
@@ -1467,7 +1467,7 @@
 				}
 			],
 			"type" : "INTERNAL",
-			"value" : "C:/Users/villa/Desktop/MyRO/server/out/build/x64-Debug/src/common/version.hpp;C:/Users/villa/Desktop/MyRO/server/src/common/cbasetypes.hpp;C:/Users/villa/Desktop/MyRO/server/src/common/mmo.hpp;C:/Users/villa/Desktop/MyRO/server/src/common/sql.hpp"
+			"value" : "C:/server/out/build/x64-Debug/src/common/version.hpp;C:/server/src/common/cbasetypes.hpp;C:/server/src/common/mmo.hpp;C:/server/src/common/sql.hpp"
 		},
 		{
 			"name" : "COMMON_SOURCES",
@@ -1479,7 +1479,7 @@
 				}
 			],
 			"type" : "INTERNAL",
-			"value" : "C:/Users/villa/Desktop/MyRO/server/src/common/sql.cpp"
+			"value" : "C:/server/src/common/sql.cpp"
 		},
 		{
 			"name" : "COMMON_SOURCE_DIR",
@@ -1495,7 +1495,7 @@
 				}
 			],
 			"type" : "PATH",
-			"value" : "C:/Users/villa/Desktop/MyRO/server/src/common"
+			"value" : "C:/server/src/common"
 		},
 		{
 			"name" : "CPACK_BINARY_7Z",
@@ -1783,19 +1783,7 @@
 				}
 			],
 			"type" : "INTERNAL",
-			"value" : "[C:/Program Files/Git/cmd/git.exe][v2.50.1.windows.1()]"
-		},
-		{
-			"name" : "FIND_PACKAGE_MESSAGE_DETAILS_MYSQL",
-			"properties" : 
-			[
-				{
-					"name" : "HELPSTRING",
-					"value" : "Details about finding MYSQL"
-				}
-			],
-			"type" : "INTERNAL",
-			"value" : "[C:/Program Files/MySQL/MySQL Server 26.10/lib/libmysql.lib][C:/Program Files/MySQL/MySQL Server 26.10/include][v26.10.0()]"
+			"value" : "[C:/Program Files/Git/cmd/git.exe][v2.56.1.windows.2()]"
 		},
 		{
 			"name" : "FIND_PACKAGE_MESSAGE_DETAILS_Threads",
@@ -1855,7 +1843,7 @@
 				}
 			],
 			"type" : "INTERNAL",
-			"value" : "C:/Users/villa/Desktop/MyRO/server/out/build/x64-Debug/src/common"
+			"value" : "C:/server/out/build/x64-Debug/src/common"
 		},
 		{
 			"name" : "GLOBAL_LIBRARIES",
@@ -2030,22 +2018,6 @@
 			"value" : "1"
 		},
 		{
-			"name" : "HAVE_SYSTEM_MYSQL",
-			"properties" : 
-			[
-				{
-					"name" : "ADVANCED",
-					"value" : "1"
-				},
-				{
-					"name" : "HELPSTRING",
-					"value" : "mysql client is available on the system"
-				}
-			],
-			"type" : "BOOL",
-			"value" : "ON"
-		},
-		{
 			"name" : "HAVE_TLS",
 			"properties" : 
 			[
@@ -2115,7 +2087,7 @@
 				}
 			],
 			"type" : "INTERNAL",
-			"value" : "C:/Users/villa/Desktop/MyRO/server/3rdparty/httplib/httplib.h"
+			"value" : "C:/server/3rdparty/httplib/httplib.h"
 		},
 		{
 			"name" : "HTTPLIB_INCLUDE_DIRS",
@@ -2131,7 +2103,7 @@
 				}
 			],
 			"type" : "PATH",
-			"value" : "C:/Users/villa/Desktop/MyRO/server/3rdparty/httplib"
+			"value" : "C:/server/3rdparty/httplib"
 		},
 		{
 			"name" : "HTTPLIB_SOURCES",
@@ -2143,7 +2115,7 @@
 				}
 			],
 			"type" : "INTERNAL",
-			"value" : "C:/Users/villa/Desktop/MyRO/server/3rdparty/httplib/httplib.cc"
+			"value" : "C:/server/3rdparty/httplib/httplib.cc"
 		},
 		{
 			"name" : "HTTPLIB_SOURCE_DIR",
@@ -2159,7 +2131,7 @@
 				}
 			],
 			"type" : "PATH",
-			"value" : "C:/Users/villa/Desktop/MyRO/server/3rdparty/httplib"
+			"value" : "C:/server/3rdparty/httplib"
 		},
 		{
 			"name" : "INSTALL_COMPONENT_DEVELOPMENT",
@@ -2195,7 +2167,7 @@
 				}
 			],
 			"type" : "STRING",
-			"value" : "C:/Users/villa/Desktop/MyRO/server/out/install/x64-Debug"
+			"value" : "C:/server/out/install/x64-debug"
 		},
 		{
 			"name" : "INSTALL_TO",
@@ -2227,7 +2199,7 @@
 			[
 				{
 					"name" : "HELPSTRING",
-					"value" : "copy files to source directory, skips what is already there (C:/Users/villa/Desktop/MyRO/server)"
+					"value" : "copy files to source directory, skips what is already there (C:/server)"
 				}
 			],
 			"type" : "BOOL",
@@ -2239,7 +2211,7 @@
 			[
 				{
 					"name" : "HELPSTRING",
-					"value" : "copy files to subdirectory (C:/Users/villa/Desktop/MyRO/server/out/build/x64-Debug/install)"
+					"value" : "copy files to subdirectory (C:/server/out/build/x64-Debug/install)"
 				}
 			],
 			"type" : "BOOL",
@@ -2259,7 +2231,7 @@
 				}
 			],
 			"type" : "INTERNAL",
-			"value" : "C:/Users/villa/Desktop/MyRO/server/3rdparty/json/include"
+			"value" : "C:/server/3rdparty/json/include"
 		},
 		{
 			"name" : "LIBCONFIG_DEFINITIONS",
@@ -2283,7 +2255,7 @@
 				}
 			],
 			"type" : "INTERNAL",
-			"value" : "C:/Users/villa/Desktop/MyRO/server/3rdparty/libconfig/grammar.h;C:/Users/villa/Desktop/MyRO/server/3rdparty/libconfig/libconfig.h;C:/Users/villa/Desktop/MyRO/server/3rdparty/libconfig/parsectx.h;C:/Users/villa/Desktop/MyRO/server/3rdparty/libconfig/scanctx.h;C:/Users/villa/Desktop/MyRO/server/3rdparty/libconfig/scanner.h;C:/Users/villa/Desktop/MyRO/server/3rdparty/libconfig/strbuf.h;C:/Users/villa/Desktop/MyRO/server/3rdparty/libconfig/wincompat.h"
+			"value" : "C:/server/3rdparty/libconfig/grammar.h;C:/server/3rdparty/libconfig/libconfig.h;C:/server/3rdparty/libconfig/parsectx.h;C:/server/3rdparty/libconfig/scanctx.h;C:/server/3rdparty/libconfig/scanner.h;C:/server/3rdparty/libconfig/strbuf.h;C:/server/3rdparty/libconfig/wincompat.h"
 		},
 		{
 			"name" : "LIBCONFIG_INCLUDE_DIRS",
@@ -2299,7 +2271,7 @@
 				}
 			],
 			"type" : "PATH",
-			"value" : "C:/Users/villa/Desktop/MyRO/server/3rdparty/libconfig"
+			"value" : "C:/server/3rdparty/libconfig"
 		},
 		{
 			"name" : "LIBCONFIG_SOURCES",
@@ -2311,7 +2283,7 @@
 				}
 			],
 			"type" : "INTERNAL",
-			"value" : "C:/Users/villa/Desktop/MyRO/server/3rdparty/libconfig/grammar.c;C:/Users/villa/Desktop/MyRO/server/3rdparty/libconfig/libconfig.c;C:/Users/villa/Desktop/MyRO/server/3rdparty/libconfig/scanctx.c;C:/Users/villa/Desktop/MyRO/server/3rdparty/libconfig/scanner.c;C:/Users/villa/Desktop/MyRO/server/3rdparty/libconfig/strbuf.c"
+			"value" : "C:/server/3rdparty/libconfig/grammar.c;C:/server/3rdparty/libconfig/libconfig.c;C:/server/3rdparty/libconfig/scanctx.c;C:/server/3rdparty/libconfig/scanner.c;C:/server/3rdparty/libconfig/strbuf.c"
 		},
 		{
 			"name" : "LIBCONFIG_SOURCE_DIR",
@@ -2327,7 +2299,7 @@
 				}
 			],
 			"type" : "PATH",
-			"value" : "C:/Users/villa/Desktop/MyRO/server/3rdparty/libconfig"
+			"value" : "C:/server/3rdparty/libconfig"
 		},
 		{
 			"name" : "LOGIN_SOURCE_DIR",
@@ -2339,7 +2311,7 @@
 				}
 			],
 			"type" : "INTERNAL",
-			"value" : "C:/Users/villa/Desktop/MyRO/server/src/login"
+			"value" : "C:/server/src/login"
 		},
 		{
 			"name" : "MAP_SOURCE_DIR",
@@ -2351,7 +2323,7 @@
 				}
 			],
 			"type" : "INTERNAL",
-			"value" : "C:/Users/villa/Desktop/MyRO/server/src/map"
+			"value" : "C:/server/src/map"
 		},
 		{
 			"name" : "MYSQL_INCLUDE_DIRS",
@@ -2367,7 +2339,7 @@
 				}
 			],
 			"type" : "PATH",
-			"value" : "C:/Users/villa/Desktop/MyRO/server/3rdparty/mysql/include"
+			"value" : "C:/server/3rdparty/mysql/include"
 		},
 		{
 			"name" : "MYSQL_LIBRARIES",
@@ -2383,7 +2355,7 @@
 				}
 			],
 			"type" : "PATH",
-			"value" : "C:/Users/villa/Desktop/MyRO/server/3rdparty/mysql/lib/x64/libmysql.lib"
+			"value" : "C:/server/3rdparty/mysql/lib/x64/libmysql.lib"
 		},
 		{
 			"name" : "MYSQL_LOCAL_INCLUDE_DIRS",
@@ -2399,7 +2371,7 @@
 				}
 			],
 			"type" : "PATH",
-			"value" : "C:/Users/villa/Desktop/MyRO/server/3rdparty/mysql/include"
+			"value" : "C:/server/3rdparty/mysql/include"
 		},
 		{
 			"name" : "MYSQL_LOCAL_LIBRARIES",
@@ -2415,7 +2387,7 @@
 				}
 			],
 			"type" : "FILEPATH",
-			"value" : "C:/Users/villa/Desktop/MyRO/server/3rdparty/mysql/lib/x64/libmysql.lib"
+			"value" : "C:/server/3rdparty/mysql/lib/x64/libmysql.lib"
 		},
 		{
 			"name" : "MYSQL_SYSTEM_INCLUDE_DIRS",
@@ -2431,7 +2403,7 @@
 				}
 			],
 			"type" : "PATH",
-			"value" : "C:/Program Files/MySQL/MySQL Server 26.10/include"
+			"value" : "MYSQL_INCLUDE_DIRS-NOTFOUND"
 		},
 		{
 			"name" : "MYSQL_SYSTEM_LIBRARIES",
@@ -2447,7 +2419,7 @@
 				}
 			],
 			"type" : "PATH",
-			"value" : "C:/Program Files/MySQL/MySQL Server 26.10/lib/libmysql.lib"
+			"value" : "MYSQL_LIBRARIES-NOTFOUND"
 		},
 		{
 			"name" : "PACKETVER",
@@ -2491,7 +2463,7 @@
 				}
 			],
 			"type" : "PATH",
-			"value" : "C:/Users/villa/Desktop/MyRO/server/3rdparty/pcre/include"
+			"value" : "C:/server/3rdparty/pcre/include"
 		},
 		{
 			"name" : "PCRE_LIBRARIES",
@@ -2507,7 +2479,7 @@
 				}
 			],
 			"type" : "PATH",
-			"value" : "C:/Users/villa/Desktop/MyRO/server/3rdparty/pcre/lib/x64/pcre8.lib"
+			"value" : "C:/server/3rdparty/pcre/lib/x64/pcre8.lib"
 		},
 		{
 			"name" : "PCRE_LIBRARY",
@@ -2539,7 +2511,7 @@
 				}
 			],
 			"type" : "PATH",
-			"value" : "C:/Users/villa/Desktop/MyRO/server/3rdparty/pcre/include"
+			"value" : "C:/server/3rdparty/pcre/include"
 		},
 		{
 			"name" : "PCRE_LOCAL_LIBRARIES",
@@ -2555,7 +2527,7 @@
 				}
 			],
 			"type" : "FILEPATH",
-			"value" : "C:/Users/villa/Desktop/MyRO/server/3rdparty/pcre/lib/x64/pcre8.lib"
+			"value" : "C:/server/3rdparty/pcre/lib/x64/pcre8.lib"
 		},
 		{
 			"name" : "PCRE_SYSTEM_INCLUDE_DIRS",
@@ -2603,7 +2575,7 @@
 				}
 			],
 			"type" : "PATH",
-			"value" : "C:/Users/villa/Desktop/MyRO/server/src"
+			"value" : "C:/server/src"
 		},
 		{
 			"name" : "RT_LIBRARY",
@@ -2827,7 +2799,7 @@
 				}
 			],
 			"type" : "INTERNAL",
-			"value" : "C:/Users/villa/Desktop/MyRO/server/src/web"
+			"value" : "C:/server/src/web"
 		},
 		{
 			"name" : "WITH_CPACK",
@@ -2935,7 +2907,7 @@
 				}
 			],
 			"type" : "INTERNAL",
-			"value" : "C:/Users/villa/Desktop/MyRO/server/3rdparty/yaml-cpp/include/yaml-cpp/yaml.h;C:/Users/villa/Desktop/MyRO/server/3rdparty/yaml-cpp/include/yaml-cpp/traits.h;C:/Users/villa/Desktop/MyRO/server/3rdparty/yaml-cpp/include/yaml-cpp/stlemitter.h;C:/Users/villa/Desktop/MyRO/server/3rdparty/yaml-cpp/include/yaml-cpp/parser.h;C:/Users/villa/Desktop/MyRO/server/3rdparty/yaml-cpp/include/yaml-cpp/ostream_wrapper.h;C:/Users/villa/Desktop/MyRO/server/3rdparty/yaml-cpp/include/yaml-cpp/null.h;C:/Users/villa/Desktop/MyRO/server/3rdparty/yaml-cpp/include/yaml-cpp/noncopyable.h;C:/Users/villa/Desktop/MyRO/server/3rdparty/yaml-cpp/include/yaml-cpp/noexcept.h;C:/Users/villa/Desktop/MyRO/server/3rdparty/yaml-cpp/include/yaml-cpp/mark.h;C:/Users/villa/Desktop/MyRO/server/3rdparty/yaml-cpp/include/yaml-cpp/exceptions.h;C:/Users/villa/Desktop/MyRO/server/3rdparty/yaml-cpp/include/yaml-cpp/eventhandler.h;C:/Users/villa/Desktop/MyRO/server/3rdparty/yaml-cpp/include/yaml-cpp/emitterstyle.h;C:/Users/villa/Desktop/MyRO/server/3rdparty/yaml-cpp/include/yaml-cpp/emittermanip.h;C:/Users/villa/Desktop/MyRO/server/3rdparty/yaml-cpp/include/yaml-cpp/emitter.h;C:/Users/villa/Desktop/MyRO/server/3rdparty/yaml-cpp/include/yaml-cpp/emitterdef.h;C:/Users/villa/Desktop/MyRO/server/3rdparty/yaml-cpp/include/yaml-cpp/emitfromevents.h;C:/Users/villa/Desktop/MyRO/server/3rdparty/yaml-cpp/include/yaml-cpp/dll.h;C:/Users/villa/Desktop/MyRO/server/3rdparty/yaml-cpp/include/yaml-cpp/depthguard.h;C:/Users/villa/Desktop/MyRO/server/3rdparty/yaml-cpp/include/yaml-cpp/binary.h;C:/Users/villa/Desktop/MyRO/server/3rdparty/yaml-cpp/include/yaml-cpp/anchor.h;C:/Users/villa/Desktop/MyRO/server/3rdparty/yaml-cpp/include/yaml-cpp/node/type.h;C:/Users/villa/Desktop/MyRO/server/3rdparty/yaml-cpp/include/yaml-cpp/node/ptr.h;C:/Users/villa/Desktop/MyRO/server/3rdparty/yaml-cpp/include/yaml-cpp/node/parse.h;C:/Users/villa/Desktop/MyRO/server/3rdparty/yaml-cpp/include/yaml-cpp/node/node.h;C:/Users/villa/Desktop/MyRO/server/3rdparty/yaml-cpp/include/yaml-cpp/node/iterator.h;C:/Users/villa/Desktop/MyRO/server/3rdparty/yaml-cpp/include/yaml-cpp/node/impl.h;C:/Users/villa/Desktop/MyRO/server/3rdparty/yaml-cpp/include/yaml-cpp/node/emit.h;C:/Users/villa/Desktop/MyRO/server/3rdparty/yaml-cpp/include/yaml-cpp/node/convert.h;C:/Users/villa/Desktop/MyRO/server/3rdparty/yaml-cpp/include/yaml-cpp/contrib/graphbuilder.h;C:/Users/villa/Desktop/MyRO/server/3rdparty/yaml-cpp/include/yaml-cpp/contrib/anchordict.h"
+			"value" : "C:/server/3rdparty/yaml-cpp/include/yaml-cpp/yaml.h;C:/server/3rdparty/yaml-cpp/include/yaml-cpp/traits.h;C:/server/3rdparty/yaml-cpp/include/yaml-cpp/stlemitter.h;C:/server/3rdparty/yaml-cpp/include/yaml-cpp/parser.h;C:/server/3rdparty/yaml-cpp/include/yaml-cpp/ostream_wrapper.h;C:/server/3rdparty/yaml-cpp/include/yaml-cpp/null.h;C:/server/3rdparty/yaml-cpp/include/yaml-cpp/noncopyable.h;C:/server/3rdparty/yaml-cpp/include/yaml-cpp/noexcept.h;C:/server/3rdparty/yaml-cpp/include/yaml-cpp/mark.h;C:/server/3rdparty/yaml-cpp/include/yaml-cpp/exceptions.h;C:/server/3rdparty/yaml-cpp/include/yaml-cpp/eventhandler.h;C:/server/3rdparty/yaml-cpp/include/yaml-cpp/emitterstyle.h;C:/server/3rdparty/yaml-cpp/include/yaml-cpp/emittermanip.h;C:/server/3rdparty/yaml-cpp/include/yaml-cpp/emitter.h;C:/server/3rdparty/yaml-cpp/include/yaml-cpp/emitterdef.h;C:/server/3rdparty/yaml-cpp/include/yaml-cpp/emitfromevents.h;C:/server/3rdparty/yaml-cpp/include/yaml-cpp/dll.h;C:/server/3rdparty/yaml-cpp/include/yaml-cpp/depthguard.h;C:/server/3rdparty/yaml-cpp/include/yaml-cpp/binary.h;C:/server/3rdparty/yaml-cpp/include/yaml-cpp/anchor.h;C:/server/3rdparty/yaml-cpp/include/yaml-cpp/node/type.h;C:/server/3rdparty/yaml-cpp/include/yaml-cpp/node/ptr.h;C:/server/3rdparty/yaml-cpp/include/yaml-cpp/node/parse.h;C:/server/3rdparty/yaml-cpp/include/yaml-cpp/node/node.h;C:/server/3rdparty/yaml-cpp/include/yaml-cpp/node/iterator.h;C:/server/3rdparty/yaml-cpp/include/yaml-cpp/node/impl.h;C:/server/3rdparty/yaml-cpp/include/yaml-cpp/node/emit.h;C:/server/3rdparty/yaml-cpp/include/yaml-cpp/node/convert.h;C:/server/3rdparty/yaml-cpp/include/yaml-cpp/contrib/graphbuilder.h;C:/server/3rdparty/yaml-cpp/include/yaml-cpp/contrib/anchordict.h"
 		},
 		{
 			"name" : "YAML_INCLUDE_DIRS",
@@ -2951,7 +2923,7 @@
 				}
 			],
 			"type" : "PATH",
-			"value" : "C:/Users/villa/Desktop/MyRO/server/3rdparty/yaml-cpp/include"
+			"value" : "C:/server/3rdparty/yaml-cpp/include"
 		},
 		{
 			"name" : "YAML_SOURCES",
@@ -2963,7 +2935,7 @@
 				}
 			],
 			"type" : "INTERNAL",
-			"value" : "C:/Users/villa/Desktop/MyRO/server/3rdparty/yaml-cpp/src/binary.cpp;C:/Users/villa/Desktop/MyRO/server/3rdparty/yaml-cpp/src/convert.cpp;C:/Users/villa/Desktop/MyRO/server/3rdparty/yaml-cpp/src/depthguard.cpp;C:/Users/villa/Desktop/MyRO/server/3rdparty/yaml-cpp/src/directives.cpp;C:/Users/villa/Desktop/MyRO/server/3rdparty/yaml-cpp/src/emit.cpp;C:/Users/villa/Desktop/MyRO/server/3rdparty/yaml-cpp/src/emitfromevents.cpp;C:/Users/villa/Desktop/MyRO/server/3rdparty/yaml-cpp/src/emitter.cpp;C:/Users/villa/Desktop/MyRO/server/3rdparty/yaml-cpp/src/emitterstate.cpp;C:/Users/villa/Desktop/MyRO/server/3rdparty/yaml-cpp/src/emitterutils.cpp;C:/Users/villa/Desktop/MyRO/server/3rdparty/yaml-cpp/src/exceptions.cpp;C:/Users/villa/Desktop/MyRO/server/3rdparty/yaml-cpp/src/exp.cpp;C:/Users/villa/Desktop/MyRO/server/3rdparty/yaml-cpp/src/memory.cpp;C:/Users/villa/Desktop/MyRO/server/3rdparty/yaml-cpp/src/nodebuilder.cpp;C:/Users/villa/Desktop/MyRO/server/3rdparty/yaml-cpp/src/node.cpp;C:/Users/villa/Desktop/MyRO/server/3rdparty/yaml-cpp/src/node_data.cpp;C:/Users/villa/Desktop/MyRO/server/3rdparty/yaml-cpp/src/nodeevents.cpp;C:/Users/villa/Desktop/MyRO/server/3rdparty/yaml-cpp/src/null.cpp;C:/Users/villa/Desktop/MyRO/server/3rdparty/yaml-cpp/src/ostream_wrapper.cpp;C:/Users/villa/Desktop/MyRO/server/3rdparty/yaml-cpp/src/parse.cpp;C:/Users/villa/Desktop/MyRO/server/3rdparty/yaml-cpp/src/parser.cpp;C:/Users/villa/Desktop/MyRO/server/3rdparty/yaml-cpp/src/regex_yaml.cpp;C:/Users/villa/Desktop/MyRO/server/3rdparty/yaml-cpp/src/scanner.cpp;C:/Users/villa/Desktop/MyRO/server/3rdparty/yaml-cpp/src/scanscalar.cpp;C:/Users/villa/Desktop/MyRO/server/3rdparty/yaml-cpp/src/scantag.cpp;C:/Users/villa/Desktop/MyRO/server/3rdparty/yaml-cpp/src/scantoken.cpp;C:/Users/villa/Desktop/MyRO/server/3rdparty/yaml-cpp/src/simplekey.cpp;C:/Users/villa/Desktop/MyRO/server/3rdparty/yaml-cpp/src/singledocparser.cpp;C:/Users/villa/Desktop/MyRO/server/3rdparty/yaml-cpp/src/stream.cpp;C:/Users/villa/Desktop/MyRO/server/3rdparty/yaml-cpp/src/tag.cpp;C:/Users/villa/Desktop/MyRO/server/3rdparty/yaml-cpp/src/contrib/graphbuilderadapter.cpp;C:/Users/villa/Desktop/MyRO/server/3rdparty/yaml-cpp/src/contrib/graphbuilder.cpp"
+			"value" : "C:/server/3rdparty/yaml-cpp/src/binary.cpp;C:/server/3rdparty/yaml-cpp/src/convert.cpp;C:/server/3rdparty/yaml-cpp/src/depthguard.cpp;C:/server/3rdparty/yaml-cpp/src/directives.cpp;C:/server/3rdparty/yaml-cpp/src/emit.cpp;C:/server/3rdparty/yaml-cpp/src/emitfromevents.cpp;C:/server/3rdparty/yaml-cpp/src/emitter.cpp;C:/server/3rdparty/yaml-cpp/src/emitterstate.cpp;C:/server/3rdparty/yaml-cpp/src/emitterutils.cpp;C:/server/3rdparty/yaml-cpp/src/exceptions.cpp;C:/server/3rdparty/yaml-cpp/src/exp.cpp;C:/server/3rdparty/yaml-cpp/src/memory.cpp;C:/server/3rdparty/yaml-cpp/src/nodebuilder.cpp;C:/server/3rdparty/yaml-cpp/src/node.cpp;C:/server/3rdparty/yaml-cpp/src/node_data.cpp;C:/server/3rdparty/yaml-cpp/src/nodeevents.cpp;C:/server/3rdparty/yaml-cpp/src/null.cpp;C:/server/3rdparty/yaml-cpp/src/ostream_wrapper.cpp;C:/server/3rdparty/yaml-cpp/src/parse.cpp;C:/server/3rdparty/yaml-cpp/src/parser.cpp;C:/server/3rdparty/yaml-cpp/src/regex_yaml.cpp;C:/server/3rdparty/yaml-cpp/src/scanner.cpp;C:/server/3rdparty/yaml-cpp/src/scanscalar.cpp;C:/server/3rdparty/yaml-cpp/src/scantag.cpp;C:/server/3rdparty/yaml-cpp/src/scantoken.cpp;C:/server/3rdparty/yaml-cpp/src/simplekey.cpp;C:/server/3rdparty/yaml-cpp/src/singledocparser.cpp;C:/server/3rdparty/yaml-cpp/src/stream.cpp;C:/server/3rdparty/yaml-cpp/src/tag.cpp;C:/server/3rdparty/yaml-cpp/src/contrib/graphbuilderadapter.cpp;C:/server/3rdparty/yaml-cpp/src/contrib/graphbuilder.cpp"
 		},
 		{
 			"name" : "YAML_SOURCE_DIR",
@@ -2979,7 +2951,7 @@
 				}
 			],
 			"type" : "PATH",
-			"value" : "C:/Users/villa/Desktop/MyRO/server/3rdparty/yaml-cpp/src"
+			"value" : "C:/server/3rdparty/yaml-cpp/src"
 		},
 		{
 			"name" : "ZLIB_INCLUDE_DIR",
@@ -3011,7 +2983,7 @@
 				}
 			],
 			"type" : "PATH",
-			"value" : "C:/Users/villa/Desktop/MyRO/server/3rdparty/zlib/include"
+			"value" : "C:/server/3rdparty/zlib/include"
 		},
 		{
 			"name" : "ZLIB_LIBRARIES",
@@ -3027,7 +2999,7 @@
 				}
 			],
 			"type" : "PATH",
-			"value" : "C:/Users/villa/Desktop/MyRO/server/3rdparty/zlib/lib/x64/zlib.lib"
+			"value" : "C:/server/3rdparty/zlib/lib/x64/zlib.lib"
 		},
 		{
 			"name" : "ZLIB_LIBRARY_DEBUG",
@@ -3075,7 +3047,7 @@
 				}
 			],
 			"type" : "PATH",
-			"value" : "C:/Users/villa/Desktop/MyRO/server/3rdparty/zlib/include"
+			"value" : "C:/server/3rdparty/zlib/include"
 		},
 		{
 			"name" : "ZLIB_LOCAL_LIBRARIES",
@@ -3091,7 +3063,7 @@
 				}
 			],
 			"type" : "FILEPATH",
-			"value" : "C:/Users/villa/Desktop/MyRO/server/3rdparty/zlib/lib/x64/zlib.lib"
+			"value" : "C:/server/3rdparty/zlib/lib/x64/zlib.lib"
 		},
 		{
 			"name" : "ZLIB_SYSTEM_INCLUDE_DIRS",
@@ -3135,7 +3107,7 @@
 				}
 			],
 			"type" : "STATIC",
-			"value" : "C:/Users/villa/Desktop/MyRO/server/out/build/x64-Debug/3rdparty/rapidyaml/subprojects/c4core/build"
+			"value" : "C:/server/out/build/x64-Debug/3rdparty/rapidyaml/subprojects/c4core/build"
 		},
 		{
 			"name" : "c4core_IS_TOP_LEVEL",
@@ -3159,7 +3131,7 @@
 				}
 			],
 			"type" : "STATIC",
-			"value" : "C:/Users/villa/Desktop/MyRO/server/3rdparty/rapidyaml/ext/c4core"
+			"value" : "C:/server/3rdparty/rapidyaml/ext/c4core"
 		},
 		{
 			"name" : "httplib_BINARY_DIR",
@@ -3171,7 +3143,7 @@
 				}
 			],
 			"type" : "STATIC",
-			"value" : "C:/Users/villa/Desktop/MyRO/server/out/build/x64-Debug/3rdparty/httplib"
+			"value" : "C:/server/out/build/x64-Debug/3rdparty/httplib"
 		},
 		{
 			"name" : "httplib_IS_TOP_LEVEL",
@@ -3195,7 +3167,7 @@
 				}
 			],
 			"type" : "STATIC",
-			"value" : "C:/Users/villa/Desktop/MyRO/server/3rdparty/httplib"
+			"value" : "C:/server/3rdparty/httplib"
 		},
 		{
 			"name" : "rAthena_BINARY_DIR",
@@ -3207,7 +3179,7 @@
 				}
 			],
 			"type" : "STATIC",
-			"value" : "C:/Users/villa/Desktop/MyRO/server/out/build/x64-Debug"
+			"value" : "C:/server/out/build/x64-Debug"
 		},
 		{
 			"name" : "rAthena_IS_TOP_LEVEL",
@@ -3231,7 +3203,7 @@
 				}
 			],
 			"type" : "STATIC",
-			"value" : "C:/Users/villa/Desktop/MyRO/server"
+			"value" : "C:/server"
 		},
 		{
 			"name" : "ryml_BINARY_DIR",
@@ -3243,7 +3215,7 @@
 				}
 			],
 			"type" : "STATIC",
-			"value" : "C:/Users/villa/Desktop/MyRO/server/out/build/x64-Debug/3rdparty/rapidyaml"
+			"value" : "C:/server/out/build/x64-Debug/3rdparty/rapidyaml"
 		},
 		{
 			"name" : "ryml_IS_TOP_LEVEL",
@@ -3267,7 +3239,7 @@
 				}
 			],
 			"type" : "STATIC",
-			"value" : "C:/Users/villa/Desktop/MyRO/server/3rdparty/rapidyaml"
+			"value" : "C:/server/3rdparty/rapidyaml"
 		},
 		{
 			"name" : "yaml-cpp_BINARY_DIR",
@@ -3279,7 +3251,7 @@
 				}
 			],
 			"type" : "STATIC",
-			"value" : "C:/Users/villa/Desktop/MyRO/server/out/build/x64-Debug/3rdparty/yaml-cpp"
+			"value" : "C:/server/out/build/x64-Debug/3rdparty/yaml-cpp"
 		},
 		{
 			"name" : "yaml-cpp_IS_TOP_LEVEL",
@@ -3303,7 +3275,7 @@
 				}
 			],
 			"type" : "STATIC",
-			"value" : "C:/Users/villa/Desktop/MyRO/server/3rdparty/yaml-cpp"
+			"value" : "C:/server/3rdparty/yaml-cpp"
 		}
 	],
 	"kind" : "cache",

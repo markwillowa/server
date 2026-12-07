@@ -2,10 +2,10 @@
 	"artifacts" : 
 	[
 		{
-			"path" : "C:/Users/villa/Desktop/MyRO/server/yamlupgrade.exe"
+			"path" : "C:/server/yaml2sql.exe"
 		},
 		{
-			"path" : "C:/Users/villa/Desktop/MyRO/server/yamlupgrade.pdb"
+			"path" : "C:/server/yaml2sql.pdb"
 		}
 	],
 	"backtrace" : 1,
@@ -30,13 +30,13 @@
 			{
 				"command" : 0,
 				"file" : 0,
-				"line" : 52,
+				"line" : 46,
 				"parent" : 0
 			},
 			{
 				"command" : 1,
 				"file" : 0,
-				"line" : 75,
+				"line" : 70,
 				"parent" : 0
 			},
 			{
@@ -48,13 +48,13 @@
 			{
 				"command" : 2,
 				"file" : 0,
-				"line" : 53,
+				"line" : 47,
 				"parent" : 0
 			},
 			{
 				"command" : 3,
 				"file" : 0,
-				"line" : 54,
+				"line" : 48,
 				"parent" : 0
 			}
 		]
@@ -95,35 +95,35 @@
 			[
 				{
 					"backtrace" : 4,
-					"path" : "C:/Users/villa/Desktop/MyRO/server/3rdparty/yaml-cpp/include"
+					"path" : "C:/server/3rdparty/yaml-cpp/include"
 				},
 				{
 					"backtrace" : 4,
-					"path" : "C:/Users/villa/Desktop/MyRO/server/3rdparty/zlib/include"
+					"path" : "C:/server/3rdparty/zlib/include"
 				},
 				{
 					"backtrace" : 4,
-					"path" : "C:/Users/villa/Desktop/MyRO/server/src"
+					"path" : "C:/server/src"
 				},
 				{
 					"backtrace" : 4,
-					"path" : "C:/Users/villa/Desktop/MyRO/server/3rdparty/rapidyaml/src"
+					"path" : "C:/server/3rdparty/rapidyaml/src"
 				},
 				{
 					"backtrace" : 4,
-					"path" : "C:/Users/villa/Desktop/MyRO/server/3rdparty/rapidyaml/ext/c4core/src"
+					"path" : "C:/server/3rdparty/rapidyaml/ext/c4core/src"
 				},
 				{
 					"backtrace" : 4,
-					"path" : "C:/Users/villa/Desktop/MyRO/server/src/common"
+					"path" : "C:/server/src/common"
 				},
 				{
 					"backtrace" : 4,
-					"path" : "C:/Users/villa/Desktop/MyRO/server/3rdparty/libconfig"
+					"path" : "C:/server/3rdparty/libconfig"
 				},
 				{
 					"backtrace" : 4,
-					"path" : "C:/Users/villa/Desktop/MyRO/server/src/common/winapi.hpp"
+					"path" : "C:/server/src/common/winapi.hpp"
 				}
 			],
 			"language" : "CXX",
@@ -161,7 +161,7 @@
 			"id" : "minicore::@af79f3804eddddbfa7f1"
 		}
 	],
-	"id" : "yamlupgrade::@312d1879a87bc0da48b6",
+	"id" : "yaml2sql::@312d1879a87bc0da48b6",
 	"install" : 
 	{
 		"destinations" : 
@@ -173,7 +173,7 @@
 		],
 		"prefix" : 
 		{
-			"path" : "C:/Users/villa/Desktop/MyRO/server/out/build/x64-Debug/install"
+			"path" : "C:/server/out/build/x64-Debug/install"
 		}
 	},
 	"link" : 
@@ -204,22 +204,22 @@
 			},
 			{
 				"backtrace" : 3,
-				"fragment" : "C:\\Users\\villa\\Desktop\\MyRO\\server\\3rdparty\\zlib\\lib\\x64\\zlib.lib",
+				"fragment" : "C:\\server\\3rdparty\\zlib\\lib\\x64\\zlib.lib",
 				"role" : "libraries"
 			},
 			{
 				"backtrace" : 3,
-				"fragment" : "C:\\Users\\villa\\Desktop\\MyRO\\server\\lib\\yaml-cppd.lib",
+				"fragment" : "C:\\server\\lib\\yaml-cppd.lib",
 				"role" : "libraries"
 			},
 			{
 				"backtrace" : 3,
-				"fragment" : "C:\\Users\\villa\\Desktop\\MyRO\\server\\lib\\rymld.lib",
+				"fragment" : "C:\\server\\lib\\rymld.lib",
 				"role" : "libraries"
 			},
 			{
 				"backtrace" : 3,
-				"fragment" : "C:\\Users\\villa\\Desktop\\MyRO\\server\\lib\\minicored.lib",
+				"fragment" : "C:\\server\\lib\\minicored.lib",
 				"role" : "libraries"
 			},
 			{
@@ -236,8 +236,8 @@
 			"id" : "tools::@312d1879a87bc0da48b6"
 		}
 	],
-	"name" : "yamlupgrade",
-	"nameOnDisk" : "yamlupgrade.exe",
+	"name" : "yaml2sql",
+	"nameOnDisk" : "yaml2sql.exe",
 	"paths" : 
 	{
 		"build" : "src/tool",
@@ -263,7 +263,7 @@
 		{
 			"backtrace" : 5,
 			"compileGroupIndex" : 0,
-			"path" : "src/tool/yamlupgrade.cpp",
+			"path" : "src/tool/yaml2sql.cpp",
 			"sourceGroupIndex" : 0
 		},
 		{

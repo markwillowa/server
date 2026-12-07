@@ -12,7 +12,7 @@
 	"artifacts" : 
 	[
 		{
-			"path" : "C:/Users/villa/Desktop/MyRO/server/lib/httplibd.lib"
+			"path" : "C:/server/lib/httplibd.lib"
 		}
 	],
 	"backtrace" : 1,
@@ -64,7 +64,7 @@
 			[
 				{
 					"backtrace" : 2,
-					"path" : "C:/Users/villa/Desktop/MyRO/server/3rdparty/httplib"
+					"path" : "C:/server/3rdparty/httplib"
 				}
 			],
 			"language" : "CXX",
