@@ -1,0 +1,151 @@
+//===== rAthena Script =======================================
+//= Coin Trader
+//===== Description: =========================================
+//= Exchanges Zeny for Coins and Coins for Zeny in turbo_room.
+//=   Bronze Coin   (673) =     1,000,000z (1m)
+//=   Silver Coin   (675) =    10,000,000z (10m)
+//=   Gold Coin     (671) =    50,000,000z (50m)
+//=   Platinum Coin (677) =   100,000,000z (100m)
+//=   Mithril Coin  (674) = 1,000,000,000z (1b)
+//============================================================
+
+turbo_room,90,119,5	script	Coin Trader	109,{
+	mes .npc_name$;
+	mes "Welcome! I can exchange your Zeny into Coins, or exchange your Coins back into Zeny.";
+	mes "Current Zeny: ^1A66FF" + callfunc("F_InsertComma", Zeny) + "z^000000";
+	next;
+
+	.@mode = select("Zeny -> Coin:Coin -> Zeny:Exchange Rates:^777777Cancel^000000");
+	if (.@mode == 4) {
+		mes .npc_name$;
+		mes "Come back anytime.";
+		close;
+	}
+	if (.@mode == 3) {
+		mes .npc_name$;
+		mes "Here are my exchange rates:";
+		for (.@i = 0; .@i < .coin_count; .@i++)
+			mes " - " + .coin_name$[.@i] + ": ^1A66FF" + callfunc("F_InsertComma", .coin_price[.@i]) + "z^000000 (" + .coin_label$[.@i] + ")";
+		close;
+	}
+
+	.@menu$ = "";
+	for (.@i = 0; .@i < .coin_count; .@i++) {
+		.@owned = countitem(.coin_id[.@i]);
+		if (.@mode == 1)
+			.@menu$ += .coin_name$[.@i] + " (^1A66FF" + .coin_label$[.@i] + "^000000):";
+		else
+			.@menu$ += .coin_name$[.@i] + " (^1A66FF" + .coin_label$[.@i] + "^000000 | Owned: " + .@owned + "):";
+	}
+	.@menu$ += "^777777Cancel^000000";
+
+	mes .npc_name$;
+	mes (.@mode == 1) ? "Which coin would you like to buy?" : "Which coin would you like to exchange for Zeny?";
+	next;
+
+	.@idx = select(.@menu$) - 1;
+	if (.@idx >= .coin_count) {
+		mes .npc_name$;
+		mes "Come back anytime.";
+		close;
+	}
+
+	.@id = .coin_id[.@idx];
+	.@name$ = .coin_name$[.@idx];
+	.@price = .coin_price[.@idx];
+	.@owned = countitem(.@id);
+
+	if (.@mode == 1) {
+		// Zeny -> Coin
+		if (Zeny < .@price) {
+			mes .npc_name$;
+			mes "You need at least ^FF0000" + callfunc("F_InsertComma", .@price) + "z^000000 for 1 " + .@name$ + ".";
+			close;
+		}
+		.@space = 30000 - .@owned;
+		if (.@space <= 0) {
+			mes .npc_name$;
+			mes "You cannot carry any more " + .@name$ + " (30,000 limit).";
+			close;
+		}
+		.@max = min(Zeny / .@price, .@space);
+		mes .npc_name$;
+		mes "How many ^1A66FF" + .@name$ + "^000000 do you want? (^1A66FF" + callfunc("F_InsertComma", .@price) + "z^000000 each)";
+		mes "Max: ^1A66FF" + callfunc("F_InsertComma", .@max) + "^000000 (enter 0 to cancel)";
+		next;
+
+		input .@qty, 0, .@max;
+		if (.@qty <= 0) {
+			mes .npc_name$;
+			mes "Exchange cancelled.";
+			close;
+		}
+		.@total = .@qty * .@price;
+		if (Zeny < .@total) {
+			mes .npc_name$;
+			mes "You don't have enough Zeny.";
+			close;
+		}
+		if (!checkweight(.@id, .@qty)) {
+			mes .npc_name$;
+			mes "You are carrying too much weight to hold " + .@qty + " " + .@name$ + ".";
+			close;
+		}
+		Zeny -= .@total;
+		getitem .@id, .@qty;
+		mes .npc_name$;
+		mes "Exchanged ^FF3355" + callfunc("F_InsertComma", .@total) + "z^000000 for ^00A000" + callfunc("F_InsertComma", .@qty) + "x " + .@name$ + "^000000.";
+		close;
+	} else {
+		// Coin -> Zeny
+		if (.@owned <= 0) {
+			mes .npc_name$;
+			mes "You don't have any ^FF0000" + .@name$ + "^000000.";
+			close;
+		}
+		.@zeny_room = MAX_ZENY - Zeny;
+		.@max_by_zeny = .@zeny_room / .@price;
+		if (.@max_by_zeny <= 0) {
+			mes .npc_name$;
+			mes "Converting even 1 " + .@name$ + " would exceed the maximum Zeny limit (" + callfunc("F_InsertComma", MAX_ZENY) + "z).";
+			close;
+		}
+		.@max = min(.@owned, .@max_by_zeny);
+		mes .npc_name$;
+		mes "How many ^1A66FF" + .@name$ + "^000000 do you want to trade for Zeny? (^1A66FF" + callfunc("F_InsertComma", .@price) + "z^000000 each)";
+		mes "Max: ^1A66FF" + callfunc("F_InsertComma", .@max) + "^000000 (enter 0 to cancel)";
+		next;
+
+		input .@qty, 0, .@max;
+		if (.@qty <= 0) {
+			mes .npc_name$;
+			mes "Exchange cancelled.";
+			close;
+		}
+		.@total = .@qty * .@price;
+		if (countitem(.@id) < .@qty) {
+			mes .npc_name$;
+			mes "You don't have enough " + .@name$ + ".";
+			close;
+		}
+		if (.@total > (MAX_ZENY - Zeny)) {
+			mes .npc_name$;
+			mes "That exchange would exceed the maximum Zeny limit.";
+			close;
+		}
+		delitem .@id, .@qty;
+		Zeny += .@total;
+		mes .npc_name$;
+		mes "Exchanged ^FF3355" + callfunc("F_InsertComma", .@qty) + "x " + .@name$ + "^000000 for ^00A000" + callfunc("F_InsertComma", .@total) + "z^000000.";
+		close;
+	}
+
+OnInit:
+	.npc_name$ = "[Coin Trader]";
+	setarray .coin_id[0],    673,          675,          671,         677,             674;
+	setarray .coin_name$[0], "Bronze Coin","Silver Coin","Gold Coin","Platinum Coin", "Mithril Coin";
+	setarray .coin_price[0], 1000000,      10000000,     50000000,    100000000,       1000000000;
+	setarray .coin_label$[0],"1m",         "10m",        "50m",       "100m",          "1b";
+	.coin_count = getarraysize(.coin_id);
+	end;
+}
