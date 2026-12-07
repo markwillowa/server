@@ -96,7 +96,7 @@ L_Quit:
 	end;
 }
 
-prontera,155,182,5	script	Red Team#bg_emp	733,{
+turbo_room,70,79,5	script	Red Team#bg_emp	733,{
 	end;
 OnInit:
 	sleep 1;
@@ -106,7 +106,7 @@ OnStart:
 	end;
 }
 
-prontera,158,182,5	script	Blue Team#bg_emp	734,{
+turbo_room,77,79,5	script	Blue Team#bg_emp	734,{
 	end;
 OnInit:
 	sleep 1;

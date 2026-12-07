@@ -88,7 +88,7 @@ L_Quit:
 	end;
 }
 
-turbo_room,89,81,5	script	Red Team#bg_pvp	733,{
+turbo_room,112,79,5	script	Red Team#bg_pvp	733,{
 	end;
 OnInit:
 	sleep 1;
@@ -98,7 +98,7 @@ OnStart:
 	end;
 }
 
-turbo_room,110,81,4	script	Blue Team#bg_pvp	734,{
+turbo_room,129,79,4	script	Blue Team#bg_pvp	734,{
 	end;
 OnInit:
 	sleep 1;
