@@ -30,36 +30,36 @@ display_version: no
 //////////////////////////////
 // drops.conf
 //////////////////////////////
-// Common items (1000x)
-item_rate_common: 100000
-item_rate_common_boss: 100000
-item_rate_common_mvp: 100000
+// Common items (300x)
+item_rate_common: 30000
+item_rate_common_boss: 30000
+item_rate_common_mvp: 30000
 
-// Healing items (1000x)
-item_rate_heal: 100000
-item_rate_heal_boss: 100000
-item_rate_heal_mvp: 100000
+// Healing items (300x)
+item_rate_heal: 30000
+item_rate_heal_boss: 30000
+item_rate_heal_mvp: 30000
 
-// Usable items (1000x)
-item_rate_use: 100000
-item_rate_use_boss: 100000
-item_rate_use_mvp: 100000
+// Usable items (300x)
+item_rate_use: 30000
+item_rate_use_boss: 30000
+item_rate_use_mvp: 30000
 
-// Equipment (1000x)
-item_rate_equip: 100000
-item_rate_equip_boss: 100000
-item_rate_equip_mvp: 100000
+// Equipment (300x)
+item_rate_equip: 30000
+item_rate_equip_boss: 30000
+item_rate_equip_mvp: 30000
 
 // Cards (100x = 1% for 0.01% base cards)
 item_rate_card: 10000
 item_rate_card_boss: 10000
 item_rate_card_mvp: 10000
 
-// MVP, AddDrop, Item Group, Treasure Box drops (1000x)
-item_rate_mvp: 100000
-item_rate_adddrop: 100000
-item_group_rate: 100000
-item_rate_treasure: 100000
+// MVP, AddDrop, Item Group, Treasure Box drops (300x)
+item_rate_mvp: 30000
+item_rate_adddrop: 30000
+item_group_rate: 30000
+item_rate_treasure: 30000
 
 
 

@@ -144,144 +144,27 @@ function	Job_Options	{
 
 	// initialisation
 	.@eac = eaclass();
-	.@fourth_possible = Can_Change_Fourth();
-	.@third_possible = Can_Change_Third();
-	.@rebirth_possible = Can_Rebirth();
-	.@first_eac = .@eac&EAJ_BASEMASK;
-	.@second_eac = .@eac&EAJ_UPPERMASK;
-	// Note: These are already set in pc.cpp
-	// BaseClass = roclass(.@eac&EAJ_BASEMASK) which is the players First Class
-	// BaseJob = roclass(.@eac&EAJ_UPPERMASK) which is the players Second Class
-	//dispbottom "Debug: eac ("+.@eac+"), third ("+.@third_possible+"), rebirth("+.@rebirth_possible+"), BaseClass ("+BaseClass+"), BaseJob ("+BaseJob+")";
-		
-	// From here on the jobmaster checks the current class
-	// and fills the array `.@job_opt` with possible
-	// job options for the player.
-	
-	if( .@rebirth_possible ) {
-		// Rebirth option (displayed on the top of the menu)
-		Require_Level(.Req_Rebirth[0], .Req_Rebirth[1]);
-		Job_Options(.@job_opt, Job_Novice_High);
-	}
-	if( .@third_possible ) {
-		// Third Job change (displayed below rebirth)
-		Require_Level(.Req_Third[0], .Req_Third[1]);
-		Job_Options(.@job_opt, roclass(.@eac|EAJL_THIRD));
-	}
-	if( .@fourth_possible ) {
-		// Fourth Job change (displayed below rebirth)
-		Require_Level(.Req_Fourth[0], .Req_Fourth[1]);
-		Job_Options(.@job_opt, roclass(.@eac|EAJL_FOURTH));
-	}
-	 
-	if (.SecondExpanded && 
-	   (.@eac&EAJ_UPPERMASK) == EAJ_SUPER_NOVICE && // is Super Novice
-	   !(eaclass()&EAJL_THIRD) ) {				 	// not already Expanded SN
-		// (Baby) Super Novice to Expanded (Baby) Super Novice
-	   	if( !Is_Baby(.@eac) || (.BabyClass && .BabyExpanded) ) {
-			// .BabyClass & .BabyExpanded must be enabled if the is a baby
-			Require_Level(.Req_Exp_SNOVI[0], .Req_Exp_SNOVI[1]);
-			Job_Options(.@job_opt,roclass(.@eac|EAJL_THIRD)); // Expanded SN is "third" cls
-		}
-	}
+	.@is_final_job = (
+		((.@eac & (EAJL_UPPER | EAJL_2)) == (EAJL_UPPER | EAJL_2)) ||
+		(.@eac & (EAJL_THIRD | EAJL_FOURTH)) ||
+		(.@eac & EAJ_UPPERMASK) == EAJ_SUPER_NOVICE ||
+		(.@eac & EAJ_BASEMASK) == EAJ_GUNSLINGER ||
+		(.@eac & EAJ_BASEMASK) == EAJ_NINJA ||
+		(.@eac & EAJ_UPPERMASK) == EAJ_STAR_GLADIATOR ||
+		(.@eac & EAJ_UPPERMASK) == EAJ_SOUL_LINKER
+	);
 
-	// babies don't get to become 4th jobs
-	if (.FourthExpanded && .@eac == EAJ_REBELLION) {
-		Require_Level(.Req_Fourth[0], .Req_Fourth[1]);
-		Job_Options(.@job_opt, roclass(EAJ_NIGHT_WATCH));
-	}
-
-	if (.FourthExpanded && .@eac == EAJ_KAGEROUOBORO) {
-		Require_Level(.Req_Fourth[0], .Req_Fourth[1]);
-		Job_Options(.@job_opt, roclass(EAJ_SHINKIRO_SHIRANUI));
-	}
-
-	if (.FourthExpanded && .@eac == EAJ_SUPER_NOVICE_E) {
-		Require_Level(.Req_Fourth[0], .Req_Fourth[1]);
-		Job_Options(.@job_opt, roclass(EAJ_HYPER_NOVICE));
-	}
-	
-	if (.FourthExpanded && .@eac == EAJ_SUMMONER) {
-		Require_Level(.Req_SHandler[0], .Req_SHandler[1]);
-		Job_Options(.@job_opt, roclass(EAJ_SPIRIT_HANDLER));
-	}
-
-	if (.SecondExpanded && 
-		((.@eac&(~EAJL_BABY)) == EAJ_NINJA || 		// is (Baby) Ninja
-		(.@eac&(~EAJL_BABY)) == EAJ_GUNSLINGER)) {	// is (Baby) Gunslinger
-		// (Baby) Ninja to (Baby) Kagerou / Oboro
-		// (Baby) Gunslinger to (Baby) Rebellion
-		if( !Is_Baby(.@eac) || (.BabyClass && .BabyExpanded) ) {
-			// .BabyClass & .BabyExpanded must be enabled if the is a baby
-			Require_Level(.Req_Exp_NJ_GS[0], .Req_Exp_NJ_GS[1]);
-			// Kagerou, Oboro, Rebellion are considered as a 2-1 class
-			Job_Options(.@job_opt, roclass(.@eac|EAJL_2_1));
-		}
-	}
-	
-	// Player is Job_Novice, Job_Novice_High or Job_Baby
-	if (.@first_eac == EAJ_NOVICE && .@second_eac != EAJ_SUPER_NOVICE) {
-		// MAPID_NOVICE, MAPID_SUPER_NOVICE, MAPID_NOVICE_HIGH, MAPID_BABY
-		Require_Level(.Req_First[0], .Req_First[1]);
-		switch(Class) {
-			case Job_Novice:
-				// First job change
-				Job_Options(.@job_opt,Job_Swordman,
-					Job_Mage, Job_Archer, Job_Acolyte, Job_Merchant, Job_Thief,
-					Job_Super_Novice, Job_Taekwon, Job_Gunslinger, Job_Ninja);
-				if( .BabyNovice )
-					Job_Options(.@job_opt, Job_Baby);
-				break;
-			case Job_Novice_High:
-				// Job change after rebirth
-				if( .LastJob && lastJob )
-					Job_Options(.@job_opt,
-						roclass((eaclass(lastJob)&EAJ_BASEMASK)|EAJL_UPPER));
-				else
-					Job_Options(.@job_opt, 
-						Job_Swordman_High, Job_Mage_High, Job_Archer_High,
-						Job_Acolyte_High, Job_Merchant_High, Job_Thief_High);
-				break;
-			case Job_Baby:
-				if( !.BabyClass )
-					break;
-				// First job change as a baby
-				Job_Options(.@job_opt, Job_Baby_Swordman, Job_Baby_Mage,
-					Job_Baby_Archer,Job_Baby_Acolyte, Job_Baby_Merchant,
-					Job_Baby_Thief);
-				if( .BabyExpanded )
-					Job_Options(.@job_opt, Job_Super_Baby, Job_Baby_Taekwon,
-						Job_Baby_Gunslinger, Job_Baby_Ninja);
-				if( .BabySummoner )
-					Job_Options(.@job_opt, Job_Baby_Summoner);
-				break;
-			default:
-				mes "An error has occurred.";
-				close;
-		}
-	} else if( Is_First_Cls(.@eac) || 				// First Class
-			   Is_First_Cls(.@eac&(~EAJL_UPPER)) ||	// Trans. First Cls
-			   (.BabyClass && Is_First_Cls(.@eac&(~EAJL_BABY))) ) {	// Baby First Cls
-		// Player is First Class (not Novice)
-		// most jobs should have two options here  (2-1 and 2-2)
-		.@class1 = roclass(.@eac|EAJL_2_1); // 2-1
-		.@class2 = roclass(.@eac|EAJL_2_2); // 2-2
-		// dispbottom "Debug: Classes: class1 ("+.@class1+"), class2 ("+.@class2+")";
-		if(.LastJob && lastJob && (.@eac&EAJL_UPPER)) {
-			// Player is rebirth Cls and linear class changes are enforced
-			Require_Level(.Req_Second[0], .Req_Second[1]);
-			Job_Options(.@job_opt, lastJob + Job_Novice_High);
-		} else {
-			// Class is not enforced, player can decide.
-			if( .@class1 > 0 ) { // 2-1
-				Require_Level(.Req_Second[0], .Req_Second[1]);
-				Job_Options(.@job_opt, .@class1);
-			}
-			if( .@class2 > 0 ) { // 2-2
-				Require_Level(.Req_Second[0], .Req_Second[1]);
-				Job_Options(.@job_opt, .@class2);
-			}
-		}
+	// Skip 1st/2nd jobs and requirements: directly offer Transcendent 2nd and Expanded jobs.
+	if (!.@is_final_job) {
+		Job_Options(.@job_opt,
+			Job_Lord_Knight, Job_Paladin,
+			Job_High_Wizard, Job_Professor,
+			Job_Sniper, (Sex == SEX_MALE) ? Job_Clown : Job_Gypsy,
+			Job_High_Priest, Job_Champion,
+			Job_Whitesmith, Job_Creator,
+			Job_Assassin_Cross, Job_Stalker,
+			Job_Super_Novice, Job_Gunslinger, Job_Ninja,
+			Job_Star_Gladiator, Job_Soul_Linker);
 	}
 	
 	// Displaying the Job Menu defined by .@job_opt.
@@ -503,31 +386,31 @@ OnInit:
 	.NPCName$ = "[Job Master]";
 	
 	// Settings
-	.FourthClass = true;				// Enable fourth classes?
-	.FourthExpanded = true;				// Enable new expanded fourth classes: Ex. Hyper Novice, Rebellion, Shinkiro/Shiranui?
-	.ThirdClass = true;					// Enable third classes?
+	.FourthClass = false;				// Enable fourth classes?
+	.FourthExpanded = false;			// Enable new expanded fourth classes: Ex. Hyper Novice, Rebellion, Shinkiro/Shiranui?
+	.ThirdClass = false;				// Enable third classes?
 	.RebirthClass = true;				// Enable rebirth classes?
-	.SecondExpanded = true;				// Enable new expanded second classes: Ex. Super Novice, Kagerou/Oboro, Rebellion?
-	.BabyNovice = true;					// Enable Baby novice classes? Disable it if you like player must have parent to get job baby.
-	.BabyClass = true;					// Enable Baby classes?
-	.BabyThird = true;					// Enable Baby third classes?
-	.BabyExpanded = true;				// Enable Baby Expanded classes: Ex. Baby Ninja, Baby Taekwon, etc.
-	.BabySummoner = true;				// Enable Baby Summoner?
+	.SecondExpanded = false;			// Enable new expanded second classes: Ex. Super Novice, Kagerou/Oboro, Rebellion?
+	.BabyNovice = false;				// Enable Baby novice classes? Disable it if you like player must have parent to get job baby.
+	.BabyClass = false;					// Enable Baby classes?
+	.BabyThird = false;					// Enable Baby third classes?
+	.BabyExpanded = false;				// Enable Baby Expanded classes: Ex. Baby Ninja, Baby Taekwon, etc.
+	.BabySummoner = false;				// Enable Baby Summoner?
 	.LastJob = true;					// Enforce linear class changes?
-	.SkillPointCheck = true;			// Force player to use up all skill points?
+	.SkillPointCheck = false;			// Force player to use up all skill points?
 	.Platinum = true;					// Get platinum skills automatically?
 	.GetJobEquip = false;				// Get job equipment (mostly weapons) on job change?
 
 	// Level Requirements
-	setarray .Req_First[0],1,10; 		// Minimum base level, job level to turn into 1st class
-	setarray .Req_Second[0],1,40; 		// Minimum base level, job level to turn into 2nd class
-	setarray .Req_Rebirth[0],99,50;		// Minimum base level, job level to rebirth
+	setarray .Req_First[0],1,1; 		// Minimum base level, job level to turn into 1st class
+	setarray .Req_Second[0],1,1; 		// Minimum base level, job level to turn into 2nd class
+	setarray .Req_Rebirth[0],1,1;		// Minimum base level, job level to rebirth
 	setarray .Req_Third[0],99,50;		// Minimum base level, job level to change to third class
 	setarray .Req_Fourth[0],200,70;		// Minimum base level, job level to change to fourth class
 	setarray .Req_Exp_NJ_GS[0],99,70; 	// Minimum base level, job level to turn into Expanded Ninja and Gunslinger
 	setarray .Req_Exp_SNOVI[0],99,99; 	// Minimum base level, job level to turn into Expanded Super Novice
 	setarray .Req_SHandler[0],200,60;	// Minimum base level, job level to turn into Spirit Handler
-	.SNovice = 45;						// Minimum base level to turn into Super Novice
+	.SNovice = 0;						// Minimum base level to turn into Super Novice
 	
 	// Setting adjustments by PACKETVER
 	if( PACKETVER < 20161207 ) {
