@@ -1,0 +1,65 @@
+html, body {
+	margin: 0;
+	padding: 0;
+	background: #FFFFFF;
+	color: #3B4A6B;
+	font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+	font-size: 12px;
+	line-height: 1.45;
+	scrollbar-face-color: #D6E7F8;
+	scrollbar-highlight-color: #FFFFFF;
+	scrollbar-3dlight-color: #FFFFFF;
+	scrollbar-shadow-color: #C4DCF2;
+	scrollbar-darkshadow-color: #FFFFFF;
+	scrollbar-track-color: #F4FAFF;
+	scrollbar-arrow-color: #3B4A6B;
+}
+
+.wrap {
+	padding: 8px 10px;
+}
+
+.entry {
+	padding: 8px 10px;
+	margin-bottom: 8px;
+	background: #F7FBFF;
+	border: 1px solid #E2EFFB;
+	border-radius: 10px;
+}
+
+.tag {
+	display: inline-block;
+	padding: 2px 7px;
+	margin-right: 6px;
+	border-radius: 999px;
+	font-size: 10px;
+	font-weight: bold;
+	vertical-align: middle;
+}
+
+.tag-pink {
+	background: #FFEAF2;
+	color: #D94880;
+}
+
+.tag-sky {
+	background: #E2F5FE;
+	color: #1F84B0;
+}
+
+.tag-sun {
+	background: #FFF4D6;
+	color: #A66E00;
+}
+
+.title {
+	font-weight: bold;
+	color: #3B4A6B;
+	vertical-align: middle;
+}
+
+.desc {
+	margin-top: 4px;
+	color: #5C6D8E;
+	font-size: 11px;
+}

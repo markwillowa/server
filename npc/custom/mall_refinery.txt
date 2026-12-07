@@ -1,0 +1,24 @@
+//===== rAthena Script =======================================
+//= Mall Refinery, Slot Adder & Refine Materials (turbo_room)
+//===== Description: =========================================
+//= Hollgrehenn copy, Seiyablem slot adder duplicate, and
+//= Refine/Socket materials shop in turbo_room.
+//============================================================
+
+turbo_room,129,133,4	script	Hollgrehenn#mall	4_M_03,{
+	if( getbattleflag( "feature.refineui" ) ){
+		mes "[Hollgrehenn]";
+		mes "I'm a blacksmith who can refine weapons and equipment.";
+		mes "Do you have any items that you'd like to refine?";
+		close2;
+		refineui();
+		end;
+	}else{
+		callfunc "refinemain","Hollgrehenn",0;
+		end;
+	}
+}
+
+turbo_room,129,130,4	duplicate(SocketEnchant)	Seiyablem#mall	84
+
+turbo_room,129,127,4	shop	Refine Materials#mall	63,1010:-1,1011:-1,984:25000,985:25000,756:5000,757:5000,999:5000,998:1000,1002:200,1003:1000,7619:200000,7620:200000
