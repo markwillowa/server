@@ -142,29 +142,21 @@ function	Job_Options	{
 	Check_Riding();
 	Check_SkillPoints();
 
-	// initialisation
-	.@eac = eaclass();
-	.@is_final_job = (
-		((.@eac & (EAJL_UPPER | EAJL_2)) == (EAJL_UPPER | EAJL_2)) ||
-		(.@eac & (EAJL_THIRD | EAJL_FOURTH)) ||
-		(.@eac & EAJ_UPPERMASK) == EAJ_SUPER_NOVICE ||
-		(.@eac & EAJ_BASEMASK) == EAJ_GUNSLINGER ||
-		(.@eac & EAJ_BASEMASK) == EAJ_NINJA ||
-		(.@eac & EAJ_UPPERMASK) == EAJ_STAR_GLADIATOR ||
-		(.@eac & EAJ_UPPERMASK) == EAJ_SOUL_LINKER
-	);
-
 	// Skip 1st/2nd jobs and requirements: directly offer Transcendent 2nd and Expanded jobs.
-	if (!.@is_final_job) {
-		Job_Options(.@job_opt,
-			Job_Lord_Knight, Job_Paladin,
-			Job_High_Wizard, Job_Professor,
-			Job_Sniper, (Sex == SEX_MALE) ? Job_Clown : Job_Gypsy,
-			Job_High_Priest, Job_Champion,
-			Job_Whitesmith, Job_Creator,
-			Job_Assassin_Cross, Job_Stalker,
-			Job_Super_Novice, Job_Gunslinger, Job_Ninja,
-			Job_Star_Gladiator, Job_Soul_Linker);
+	Job_Options(.@job_opt,
+		Job_Lord_Knight, Job_Paladin,
+		Job_High_Wizard, Job_Professor,
+		Job_Sniper, (Sex == SEX_MALE) ? Job_Clown : Job_Gypsy,
+		Job_High_Priest, Job_Champion,
+		Job_Whitesmith, Job_Creator,
+		Job_Assassin_Cross, Job_Stalker,
+		Job_Super_Novice, Job_Gunslinger, Job_Ninja,
+		Job_Star_Gladiator, Job_Soul_Linker);
+
+	// Do not allow job changing if the player's current job is already in the available list.
+	if (inarray(.@job_opt[0], Class) != -1) {
+		mes "No more jobs are available.";
+		close;
 	}
 	
 	// Displaying the Job Menu defined by .@job_opt.

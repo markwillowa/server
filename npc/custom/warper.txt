@@ -24,13 +24,12 @@ function Go; function Disp; function Pick; function Restrict;
 // --------------------------------------------------
 
 menu	"Last Warp ^777777["+lastwarp$+"]^000000",-,
+		" ~ Mall",Mall,
     	" ~ Towns",Towns,
     	" ~ Fields",Fields,
     	" ~ Dungeons",Dungeons,
     	" ~ Guild Castles",Castles,
-    	" ~ Guild Dungeons",Guild_Dungeons,
-    	" ~ Instances",Instances,
-    	" ~ Special Areas",Special;
+    	" ~ Instances",Instances;
 
 	if (lastwarp$ == "")
 		message strcharinfo(0),"You haven't warped anywhere yet.";
@@ -133,6 +132,11 @@ function Restrict {
 	}
 	return;
 }
+
+// --------------------------------------------------
+	Mall:
+// --------------------------------------------------
+	Go("turbo_room",100,100);
 
 // --------------------------------------------------
 	Towns:
@@ -379,19 +383,6 @@ C6: setarray @c[2],293,100,288,252,97,196,137,90,71,315;
 	Pick("","sch_gld","sch_gld","sch_gld","sch_gld","sch_gld");
 	
 // --------------------------------------------------
-	Guild_Dungeons:
-// --------------------------------------------------
-menu	"Baldur",G1, "Luina",G2, "Valkyrie",G3, "Britoniah",G4,
-    	"Arunafeltz",G5, "Schwarzwald",G6;
-
-G1: Go("gld_dun01",119,93);
-G2: Go("gld_dun02",39,161);
-G3: Go("gld_dun03",50,44);
-G4: Go("gld_dun04",116,45);
-G5: Go("arug_dun01",199,195);
-G6: Go("schg_dun01",200,124);
-
-// --------------------------------------------------
 	Instances:
 // --------------------------------------------------
 menu	"Endless Tower",I1, "Nidhoggur's Nest",I2, "Orc's Memory",I3,
@@ -401,21 +392,6 @@ I1: Go("e_tower",72,112);
 I2: Go("nyd_dun02",95,193);
 I3: Go("gef_fild10",240,198);
 I4: Go("monk_test",306,143);
-
-// --------------------------------------------------
-	Special:
-// --------------------------------------------------
-menu	"Auction Hall",S1, "Battlegrounds",S2, "Casino",S3,
-		"Kunlun Arena",S4, "Izlude Arena",S5, "Monster Race Arena",S6,
-		"Turbo Track",S7;
-
-S1: Go("auction_01",22,68);
-S2: Go("bat_room",154,150);
-S3: Go("cmd_in02",179,129);
-S4: Go("gon_test",48,10);
-S5: Go("arena_room",100,88);
-S6: Go("p_track01",62,41);
-S7: Go("turbo_room",99,114);
 
 OnNaviGenerate:
 
@@ -951,28 +927,14 @@ OnNaviGenerate:
 	naviregisterwarp("Warper > Hljod", "sch_gld", 137, 90);
 	naviregisterwarp("Warper > Skidbladnir", "sch_gld", 71, 315);
 
-	// guild dungeons
-	naviregisterwarp("Warper > Baldur F1", "gld_dun01", 119, 93);
-	naviregisterwarp("Warper > Luina F1", "gld_dun02", 39, 161);
-	naviregisterwarp("Warper > Valkyrie F1", "gld_dun03", 50, 44);
-	naviregisterwarp("Warper > Britoniah F1", "gld_dun04", 116, 45);
-	naviregisterwarp("Warper > Arunafeltz", "arug_dun01", 199, 195);
-	naviregisterwarp("Warper > Schwarzwald", "schg_dun01", 200,124);
+	// mall
+	naviregisterwarp("Warper > Mall", "turbo_room", 100, 100);
 
 	// instances
 	naviregisterwarp("Warper > Endless Tower", "e_tower", 72, 112);
 	naviregisterwarp("Warper > Nidhoggur's Nest", "nyd_dun02", 95, 193);
 	naviregisterwarp("Warper > Orc's Memory", "gef_fild10", 240, 198);
 	naviregisterwarp("Warper > Sealed Shrine", "monk_test", 306, 143);
-
-	// special
-	naviregisterwarp("Warper > Auction Hall", "auction_01", 22, 68);
-	naviregisterwarp("Warper > Battlegrounds", "bat_room", 154, 150);
-	naviregisterwarp("Warper > Casino", "cmd_in02", 179, 129);
-	naviregisterwarp("Warper > Kunlun Arena", "gon_test", 48, 10);
-	naviregisterwarp("Warper > Izlude Arena", "arena_room", 100, 88);
-	naviregisterwarp("Warper > Monster Race Arena", "p_track01", 62, 41);
-	naviregisterwarp("Warper > Turbo Track", "turbo_room", 99, 114);
 	end;
 
 OnInit:

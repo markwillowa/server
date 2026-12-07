@@ -98,7 +98,7 @@ OnStart:
 	end;
 }
 
-turbo_room,129,79,4	script	Blue Team#bg_pvp	734,{
+turbo_room,122,79,4	script	Blue Team#bg_pvp	734,{
 	end;
 OnInit:
 	sleep 1;
