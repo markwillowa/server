@@ -13,7 +13,7 @@
 //= 1.2 Fixes by Blackthunder and me [Poki#3]
 //============================================================
 
-cmd_in02,182,126,2	script	Crazy Boris	85,{
+turbo_room,79,97,5	script	Crazy Boris	85,{
 	set .@counter,1;
 	mes "Hey you! Up for Rock Scissors Roulette?";
 	next;
