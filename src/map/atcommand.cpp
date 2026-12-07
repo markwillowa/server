@@ -2158,6 +2158,7 @@ ACMD_FUNC(go)
 		{ MAP_ECLAGE,      110,  39 }, // 35=Eclage
 		{ MAP_LASAGNA,     193, 182 }, // 36=Lasagna
 #endif
+		{ "turbo_room",    100, 100 }, // 30/37=Mall
 	};
 
 	nullpo_retr(-1, sd);
@@ -2279,6 +2280,8 @@ ACMD_FUNC(go)
 		town = 35;
 	} else if (strncmp(map_name, "lasagna", 2) == 0) {
 		town = 36;
+	} else if (strncmp(map_name, "mall", 4) == 0) {
+		town = ARRAYLENGTH(data) - 1;
 	}
 
 	if (town >= 0 && town < ARRAYLENGTH(data))

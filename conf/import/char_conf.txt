@@ -53,7 +53,3 @@ char_del_restriction: 0
 // A window is opened before you can select your character and you will have to enter a pincode by using only your mouse.
 // Default: yes
 pincode_enabled: no
-
-// Starting point for new characters
-start_point_pre: turbo_room,100,100
-start_point: turbo_room,100,100
