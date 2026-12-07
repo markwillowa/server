@@ -16900,3 +16900,8 @@ Body:
     ArmorLevel: 1
     EquipLevelMin: 1
     View: 1418
+  - Id: 1001258
+    AegisName: VIP_Black_Coin
+    Name: Ragnarok Coin
+    Type: Etc
+    Buy: 10000
