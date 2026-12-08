@@ -11,26 +11,20 @@ Body:
             Chances:
               - Type: Normal
                 Rate: 10000
-                BreakingRate: 0
               - Type: Enriched
                 Rate: 10000
-                BreakingRate: 0
           - Level: 6
             Chances:
               - Type: Normal
                 Rate: 10000
-                BreakingRate: 0
               - Type: Enriched
                 Rate: 10000
-                BreakingRate: 0
           - Level: 7
             Chances:
               - Type: Normal
                 Rate: 10000
-                BreakingRate: 0
               - Type: Enriched
                 Rate: 10000
-                BreakingRate: 0
           - Level: 8
             Chances:
               - Type: Normal
@@ -77,10 +71,8 @@ Body:
             Chances:
               - Type: Normal
                 Rate: 10000
-                BreakingRate: 0
               - Type: Enriched
                 Rate: 10000
-                BreakingRate: 0
           - Level: 8
             Chances:
               - Type: Normal
@@ -105,18 +97,14 @@ Body:
             Chances:
               - Type: Normal
                 Rate: 10000
-                BreakingRate: 0
               - Type: Enriched
                 Rate: 10000
-                BreakingRate: 0
           - Level: 7
             Chances:
               - Type: Normal
                 Rate: 10000
-                BreakingRate: 0
               - Type: Enriched
                 Rate: 10000
-                BreakingRate: 0
           - Level: 8
             Chances:
               - Type: Normal
@@ -141,26 +129,20 @@ Body:
             Chances:
               - Type: Normal
                 Rate: 10000
-                BreakingRate: 0
               - Type: Enriched
                 Rate: 10000
-                BreakingRate: 0
           - Level: 6
             Chances:
               - Type: Normal
                 Rate: 10000
-                BreakingRate: 0
               - Type: Enriched
                 Rate: 10000
-                BreakingRate: 0
           - Level: 7
             Chances:
               - Type: Normal
                 Rate: 10000
-                BreakingRate: 0
               - Type: Enriched
                 Rate: 10000
-                BreakingRate: 0
           - Level: 8
             Chances:
               - Type: Normal
@@ -187,26 +169,20 @@ Body:
             Chances:
               - Type: Normal
                 Rate: 10000
-                BreakingRate: 0
               - Type: Enriched
                 Rate: 10000
-                BreakingRate: 0
           - Level: 6
             Chances:
               - Type: Normal
                 Rate: 10000
-                BreakingRate: 0
               - Type: Enriched
                 Rate: 10000
-                BreakingRate: 0
           - Level: 7
             Chances:
               - Type: Normal
                 Rate: 10000
-                BreakingRate: 0
               - Type: Enriched
                 Rate: 10000
-                BreakingRate: 0
           - Level: 8
             Chances:
               - Type: Normal
@@ -233,26 +209,20 @@ Body:
             Chances:
               - Type: Normal
                 Rate: 10000
-                BreakingRate: 0
               - Type: Enriched
                 Rate: 10000
-                BreakingRate: 0
           - Level: 6
             Chances:
               - Type: Normal
                 Rate: 10000
-                BreakingRate: 0
               - Type: Enriched
                 Rate: 10000
-                BreakingRate: 0
           - Level: 7
             Chances:
               - Type: Normal
                 Rate: 10000
-                BreakingRate: 0
               - Type: Enriched
                 Rate: 10000
-                BreakingRate: 0
           - Level: 8
             Chances:
               - Type: Normal
