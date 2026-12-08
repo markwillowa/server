@@ -236,6 +236,14 @@ function	Job_Change	{
 	specialeffect2 EF_ANGEL2;
 	specialeffect2 EF_ELECTRIC;
 	if (.@previous_class != Class) {
+		if (.MaxLevel) {
+			BaseLevel = 999;
+			JobLevel = 999;
+			resetstatus;
+			percentheal 100,100;
+		}
+		if (.SkillAll)
+			atcommand "@allskill";
 		if (.Platinum)
 			callfunc "F_GetPlatinumSkills";
 		if (.GetJobEquip)
@@ -390,6 +398,8 @@ OnInit:
 	.BabySummoner = false;				// Enable Baby Summoner?
 	.LastJob = true;					// Enforce linear class changes?
 	.SkillPointCheck = false;			// Force player to use up all skill points?
+	.MaxLevel = true;					// Set base and job level to max on job change?
+	.SkillAll = true;					// Give all skills automatically on job change?
 	.Platinum = true;					// Get platinum skills automatically?
 	.GetJobEquip = false;				// Get job equipment (mostly weapons) on job change?
 

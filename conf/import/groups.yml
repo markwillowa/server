@@ -27,6 +27,7 @@ Body:
       alootid: true
       autoloottype: true
       go: true
+      allskill: true
       load: true
       refresh: true
       storage: true
