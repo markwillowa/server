@@ -173,6 +173,27 @@ set $@SoundList$[50],"Monster Kill";						  // |
 set $@SoundList$[51],"end";							  // |
 //|==================================================================================|
 
+// Make sure the tables/columns the script reads and writes exist (never drops anything).
+// Same layout as sql-files/custom/pvp_master_ultimate.sql.
+query_sql("CREATE TABLE IF NOT EXISTS `pvpm_data` ("+
+	"`id` int(11) unsigned NOT NULL default '0', `name` varchar(255) NOT NULL default '',"+
+	"`kills` int(11) unsigned NOT NULL default '0', `dies` int(11) unsigned NOT NULL default '0',"+
+	"`ratio` int(11) NOT NULL default '0', `leader` int(11) unsigned NOT NULL default '0',"+
+	"`annc` int(11) unsigned NOT NULL default '0', `ban` int(11) unsigned NOT NULL default '0',"+
+	"`type` int(11) unsigned NOT NULL default '0',"+
+	"KEY `id` (`id`), KEY `kills` (`kills`), KEY `dies` (`dies`))");
+.@col$ = "";
+query_sql("SHOW COLUMNS FROM `pvpm_data` LIKE 'ratio'", .@col$);
+if (.@col$ == "") query_sql("ALTER TABLE `pvpm_data` ADD `ratio` int(11) NOT NULL default '0' AFTER `dies`");
+query_sql("CREATE TABLE IF NOT EXISTS `pvpm_map` (`id` int(11) unsigned NOT NULL default '0',"+
+	"`map` varchar(255) NOT NULL default 'NULL', `type` int(11) unsigned NOT NULL default '0',"+
+	"`noguild` int(11) NOT NULL default '0', KEY `id` (`id`))");
+.@col$ = "";
+query_sql("SHOW COLUMNS FROM `pvpm_map` LIKE 'noguild'", .@col$);
+if (.@col$ == "") query_sql("ALTER TABLE `pvpm_map` ADD `noguild` int(11) NOT NULL default '0'");
+query_sql("CREATE TABLE IF NOT EXISTS `pvpm_lang` (`id` int(11) unsigned NOT NULL,"+
+	"`lang` int(11) unsigned NOT NULL default '0', `str` varchar(255) NOT NULL default '', KEY `id` (`id`))");
+
 query_sql("select name from pvpm_data where leader=1 and type=0 limit 1",$@Player_Lider$);
 query_sql("select name from pvpm_data where leader=1 and type=2 limit 1",$@Guild_Lider$);
 
@@ -731,7 +752,7 @@ function	script	pvpm_func	{
 		if (getarg(0) == "ban")
 		{
 		set @bantime,0;
-		query_sql("select ban from pvpm_data where id="+getcharid(getarg(1))+" limit 1",@bantime);
+		query_sql("select ban from pvpm_data where id="+getcharid(getarg(1))+" and type="+getarg(1)+" limit 1",@bantime);
 		if(!@bantime) return;
 			if(!getarg(2,0)) { dispbottom "<!!!> "+callfunc("getMesPM",74)+" "+@bantime+" "+callfunc("getMesPM",27)+"!"; end; } else 
 			{ mes "^FF7F50<!!!> ^FFA500"+callfunc("getMesPM",74)+" ^FF7F50"+@bantime+"^FFA500 "+callfunc("getMesPM",27)+"!"; close; }
@@ -739,26 +760,25 @@ function	script	pvpm_func	{
 
 		if (getarg(0) == "Up")
 		{
-		if($@getEXPoption) callfunc("pvpm_func","getexp");
-		set @name$,"";
-		set @points,0;
-		query_sql("select name,"+getarg(1)+" from pvpm_data where id="+getcharid(getarg(2))+" and type="+getarg(2)+" limit 1",@name$,@points);
-			if (@name$=="")
-			{
-			query_sql("INSERT INTO pvpm_data (id,"+getarg(1)+",name,annc,type) values ("+getcharid(getarg(2))+",1,'"+strcharinfo(getarg(2))+"',"+getarg(3)+","+getarg(2)+")");
-			dispbottom "Score: 1";
-			end;
-			} query_sql("update pvpm_data set "+getarg(1)+"="+getarg(1)+"+1 where id="+getcharid(getarg(2)));
-		set @points,@points+1;
-				if($@mainRanking)
-				{
-				set @kills,0;
-				set @dies,0;
-				query_sql("select kills,dies from pvpm_data where id="+getcharid(getarg(2))+" and type="+getarg(2)+" limit 1",@kills,@dies);
-				query_sql("update pvpm_data set ratio="+(@kills-@dies)+" where id="+getcharid(getarg(2))+" and type="+getarg(2)+" limit 1");
-				set @points,@kills-@dies;
-				return;				
-				} return;
+		// getarg(1) = column ("kills"/"dies"), getarg(2) = type (0 player, 2 guild), getarg(3) = first announce step
+		// (EXP is now given once in PCKillEvent/PCDieEvent, not here, so guild members don't get it twice.)
+		.@id = getcharid(getarg(2));
+		.@where$ = " where id="+.@id+" and type="+getarg(2);
+		.@rows = 0;
+		query_sql("select count(*) from pvpm_data"+.@where$, .@rows);
+		if (!.@rows) {
+			// First record for this player/guild. Name is escaped so names with ' don't break the query.
+			query_sql("insert into pvpm_data (id,name,"+getarg(1)+",annc,type) values ("+.@id+",'"+escape_sql(strcharinfo(getarg(2)))+"',1,"+getarg(3)+","+getarg(2)+")");
+		} else {
+			query_sql("update pvpm_data set "+getarg(1)+"="+getarg(1)+"+1,name='"+escape_sql(strcharinfo(getarg(2)))+"'"+.@where$);
+		}
+		// Read the stored totals back so score, ratio and ranking all come from the database.
+		set @kills,0;
+		set @dies,0;
+		query_sql("select kills,dies from pvpm_data"+.@where$+" limit 1",@kills,@dies);
+		query_sql("update pvpm_data set ratio="+(@kills-@dies)+.@where$);
+		set @points, ($@mainRanking) ? (@kills-@dies) : getd("@"+getarg(1));
+		return;
 		}
 
 		if (getarg(0) == "ChangeLeader")
@@ -771,7 +791,7 @@ function	script	pvpm_func	{
 			{
 			query_sql("update pvpm_data set leader=0 where type="+getarg(1));
 			query_sql("update pvpm_data set leader=1 where id="+getcharid(getarg(1))+" and type="+getarg(1));
-			mapannounce @map$,strcharinfo(getarg(1))+" | "+callfunc("getMesPM",75)+" !",bc_map,0xFF7F50;
+			announce strcharinfo(getarg(1))+" | "+callfunc("getMesPM",75)+" !",bc_all,0xFF7F50;
 			set $@Player_Lider$,"";
 			set $@Guild_Lider$,"";
 			query_sql("select name from pvpm_data where leader=1 and type=0 limit 1",$@Player_Lider$);
@@ -784,7 +804,10 @@ function	script	pvpm_func	{
 		set @points,0;
 		set @annc,0;
 		query_sql "select kills,annc from pvpm_data where id="+getcharid(getarg(1))+" and type="+getarg(1),@points,@annc;
-		if(!@annc) query_sql "update pvpm_data set annc=annc+"+getarg(2)+" where id="+getcharid(getarg(1))+" and type="+getarg(1);
+		if(!@annc) {
+			query_sql "update pvpm_data set annc=annc+"+getarg(2)+" where id="+getcharid(getarg(1))+" and type="+getarg(1);
+			set @annc,getarg(2); // without this, a 0 milestone announced on every kill
+		}
 			if (@points >= @annc)
 			{
 			Announce strcharinfo(getarg(1))+" | "+@points+" "+callfunc("getMesPM",76)+"! ["+getarg(3)+"]",bc_all,0xFF7F50;
@@ -795,7 +818,7 @@ function	script	pvpm_func	{
 				{
 					if(@noMoreSounds&&@withoutDying==@withoutDyingAnnc)
 					{
-					mapannounce @map$,strcharinfo(0)+" | "+$@SoundList$[@noMoreSounds]+"! [ "+@withoutDying+" "+callfunc("getMesPM",76)+" ]",bc_map,0xFF7F50;
+					announce strcharinfo(0)+" | "+$@SoundList$[@noMoreSounds]+"! [ "+@withoutDying+" "+callfunc("getMesPM",76)+" ] @ "+@map$,bc_all,0xFF7F50;
 					soundeffectall $@SoundList$[@noMoreSounds]+".wav",0,@map$;
 					set @withoutDyingAnnc,@withoutDyingAnnc+5;
 					return;
@@ -807,7 +830,7 @@ function	script	pvpm_func	{
 						}
 							if($@SoundList$[@withoutDying]!=""&&!@noMoreSounds)
 							{
-							mapannounce @map$,strcharinfo(0)+" | "+$@SoundList$[@withoutDying]+" ! [ "+@withoutDying+" "+callfunc("getMesPM",76)+" ]",bc_map,0xFF7F50;
+							announce strcharinfo(0)+" | "+$@SoundList$[@withoutDying]+" ! [ "+@withoutDying+" "+callfunc("getMesPM",76)+" ] @ "+@map$,bc_all,0xFF7F50;
 							soundeffectall $@SoundList$[@withoutDying]+".wav",0,@map$;
 							}
 				} return;
@@ -816,15 +839,17 @@ function	script	pvpm_func	{
 		if(getarg(0) == "PCKillEvent")
 		{
 		set @Live,1;
+		if($@getEXPoption) callfunc("pvpm_func","getexp"); // once per kill
 				if(@RightWoEMap)
 				{
-				if($@CountPointsInWoE==1 || $@CountPointsInWoE==3) callfunc "pvpm_func","Up","kills",0,100;
-				dispbottom "Player Score: "+@points;
-				if($@CountPointsInWoE==2 || $@CountPointsInWoE==3) callfunc "pvpm_func","Up","kills",2,1000;
-				dispbottom "Guild Score: "+@points;
+				if($@CountPointsInWoE==1 || $@CountPointsInWoE==3) { callfunc "pvpm_func","Up","kills",0,100; dispbottom "Player Score: "+@points; }
+				if(getcharid(2) && ($@CountPointsInWoE==2 || $@CountPointsInWoE==3)) { callfunc "pvpm_func","Up","kills",2,1000; dispbottom "Guild Score: "+@points; }
 				end;
 				} getmapxy(@map$,@x,@y,0);
-			if(@map$==$@mapPM$[@MapIDx] && $@MapTypePM[@MapIDx]>=0 && $@MapTypePM[@MapIDx]<=1 || $@PK_Mode)
+			// Counts on every map: player kills only happen on PvP/GvG maps (or PK mode) anyway.
+			// GvG maps count for the guild ranking, every other map for the player ranking.
+			.@gvg = callfunc("pvpm_func","IsGvGMap");
+			if(!.@gvg || $@PK_Mode)
 			{
 			set @withoutDying,@withoutDying+1;
 			callfunc("pvpm_func","Up","kills",0,100);
@@ -832,7 +857,7 @@ function	script	pvpm_func	{
 			callfunc("pvpm_func","ChangeLeader",0);
 			callfunc("pvpm_func","Annc",0,100,"PvP");
 			}
-				if(@map$==$@mapPM$[@MapIDx] && $@MapTypePM[@MapIDx]==2 && getcharid(2) || $@PK_Mode && getcharid(2))
+				if(getcharid(2) && (.@gvg || $@PK_Mode))
 				{
 				callfunc("pvpm_func","Up","kills",2,1000);
 				dispbottom "Guild Score: "+@points;
@@ -844,20 +869,36 @@ function	script	pvpm_func	{
 		if(getarg(0) == "PCDieEvent")
 		{
 		set @Live,0;
-				if(@RightWoEMap)
-				{
-				if($@CountPointsInWoE==1 || $@CountPointsInWoE==3) { callfunc "pvpm_func","Up","dies",0,100; if($@mainRanking) dispbottom "Player Score: "+@points; }
-				if($@CountPointsInWoE==2 || $@CountPointsInWoE==3) { callfunc "pvpm_func","Up","dies",2,1000; if($@mainRanking) dispbottom "Guild Score: "+@points; }
-				}
+		// Any death ends the kill streak...
 			set @withoutDying,0;
 			set @noMoreSounds,0;
 			set @withoutDyingAnnc,0;
 			set @MapIDx,0;
+		// ...but only a death to another player counts as a PvP death in the database.
+		// (Now that every map counts, a death to a monster would otherwise add to "dies".)
+		if (!killerrid || killerrid == getcharid(3) || getunittype(killerrid) != BL_PC) {
 			set @RightWoEMap,0;
+			end;
+		}
+		if($@lostEXP) callfunc("pvpm_func","getexp");
+				if(@RightWoEMap)
+				{
+				if($@CountPointsInWoE==1 || $@CountPointsInWoE==3) { callfunc "pvpm_func","Up","dies",0,100; if($@mainRanking) dispbottom "Player Score: "+@points; }
+				if(getcharid(2) && ($@CountPointsInWoE==2 || $@CountPointsInWoE==3)) { callfunc "pvpm_func","Up","dies",2,1000; if($@mainRanking) dispbottom "Guild Score: "+@points; }
+				set @RightWoEMap,0;
+				end; // don't count the same WoE death twice below
+				}
 		getmapxy(@map$,@x,@y,0);
-		if(@map$==$@mapPM$[@MapIDx] && $@MapTypePM[@MapIDx]>=0 && $@MapTypePM[@MapIDx]<=1 || $@PK_Mode) { callfunc "pvpm_func","Up","dies",0,100; if($@mainRanking) dispbottom "Player Score: "+@points; }
-		if(@map$==$@mapPM$[@MapIDx] && $@MapTypePM[@MapIDx]==2 && getcharid(2) || $@PK_Mode && getcharid(2)) { callfunc "pvpm_func","Up","dies",2,1000; if($@mainRanking) dispbottom "Guild Score: "+@points; }
+		.@gvg = callfunc("pvpm_func","IsGvGMap");
+		if(!.@gvg || $@PK_Mode) { callfunc "pvpm_func","Up","dies",0,100; if($@mainRanking) dispbottom "Player Score: "+@points; }
+		if(getcharid(2) && (.@gvg || $@PK_Mode)) { callfunc "pvpm_func","Up","dies",2,1000; if($@mainRanking) dispbottom "Guild Score: "+@points; }
 		end;
+		}
+
+		// 1 if the player's current map (@map$) is a GvG map, else 0.
+		if(getarg(0) == "IsGvGMap")
+		{
+			return (getmapflag(@map$,MF_GVG) || getmapflag(@map$,MF_GVG_CASTLE) || getmapflag(@map$,MF_GVG_TE) || getmapflag(@map$,MF_GVG_TE_CASTLE));
 		}
 
 		if(getarg(0) == "PCLoadEvent")
@@ -872,9 +913,12 @@ function	script	pvpm_func	{
 		{
 			if(@Live)
 			{
+			// On the killer, killerrid is whoever last killed *them*, not the killer.
+			// Re-attach to our own account id so the rest of the kill runs on the killer.
+			set .@me,getcharid(3);
 			attachrid(killedrid);
 			set .@BaseLevel,BaseLevel;
-			attachrid(killerrid);
+			attachrid(.@me);
 			if($@getEXPoption==1) set @EXP,(($@getEXP*.@BaseLevel)/BaseLevel); else set @EXP,$@getEXP;
 			getexp @EXP,@EXP;
 			dispbottom callfunc("getMesPM",77)+" "+@EXP+" EXP.";
