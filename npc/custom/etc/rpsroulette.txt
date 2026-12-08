@@ -115,7 +115,7 @@ KILL:
 		case 6: setarray .@reward[0],  1,616; break;	// 1x Old Card Album
 		case 7: setarray .@reward[0], 10,604; break;	// 10x Dead Branch
 		case 8: setarray .@reward[0],  3,969; break;	// 3x Gold
-		case 10: setarray .@reward[0],1,2202; break;	// 20x Blue Potion
+		case 10: setarray .@reward[0],1,5137; break;	// 20x Blue Potion
 		case 2:
 		case 9:
 			setarray .@reward[0], 10,985;

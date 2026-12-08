@@ -1,0 +1,116 @@
+//===== rAthena Script =======================================
+//= Proof of Donation (POD) <-> Cash Shop Points Exchanger
+//===== Description: =========================================
+//= Exchanges Cash Shop Points (#CASHPOINTS) for Proof of
+//= Donation (7179) and vice versa in turbo_room.
+//=   Rate: 1 Proof of Donation = 100 Cash Shop Points
+//============================================================
+
+turbo_room,64,97,5	script	POD Exchanger	900,{
+	.@owned = countitem(.pod_id);
+	mes .npc_name$;
+	mes "Welcome! I can exchange your Cash Shop Points for ^1A66FF" + .pod_name$ + "^000000 and vice versa.";
+	mes "Rate: ^1A66FF1 " + .pod_name$ + "^000000 = ^1A66FF" + .rate + " Cash Points^000000";
+	mes "Cash Points: ^1A66FF" + callfunc("F_InsertComma", #CASHPOINTS) + "^000000 | " + .pod_name$ + ": ^1A66FF" + callfunc("F_InsertComma", .@owned) + "^000000";
+	next;
+
+	.@mode = select("Cash Points -> " + .pod_name$ + ":" + .pod_name$ + " -> Cash Points:^777777Cancel^000000");
+	if (.@mode == 3) {
+		mes .npc_name$;
+		mes "Come back anytime.";
+		close;
+	}
+
+	if (.@mode == 1) {
+		// Cash Points -> POD
+		if (#CASHPOINTS < .rate) {
+			mes .npc_name$;
+			mes "You need at least ^FF0000" + .rate + "^000000 Cash Points to get 1 " + .pod_name$ + ".";
+			close;
+		}
+		.@space = 30000 - .@owned;
+		if (.@space <= 0) {
+			mes .npc_name$;
+			mes "You cannot carry any more " + .pod_name$ + " (30,000 limit).";
+			close;
+		}
+		.@max = min(#CASHPOINTS / .rate, .@space);
+		mes .npc_name$;
+		mes "How many ^1A66FF" + .pod_name$ + "^000000 do you want? (^1A66FF" + .rate + "^000000 Cash Points each)";
+		mes "Max: ^1A66FF" + callfunc("F_InsertComma", .@max) + "^000000 (enter 0 to cancel)";
+		next;
+
+		input .@qty, 0, .@max;
+		if (.@qty <= 0) {
+			mes .npc_name$;
+			mes "Exchange cancelled.";
+			close;
+		}
+		.@cost = .@qty * .rate;
+		if (#CASHPOINTS < .@cost) {
+			mes .npc_name$;
+			mes "You don't have enough Cash Points.";
+			close;
+		}
+		if (!checkweight(.pod_id, .@qty)) {
+			mes .npc_name$;
+			mes "You are carrying too much weight to hold " + .@qty + " " + .pod_name$ + ".";
+			close;
+		}
+		#CASHPOINTS -= .@cost;
+		getitem .pod_id, .@qty;
+		mes .npc_name$;
+		mes "Exchanged ^FF3355" + callfunc("F_InsertComma", .@cost) + "^000000 Cash Points for ^00A000" + callfunc("F_InsertComma", .@qty) + "x " + .pod_name$ + "^000000.";
+		close;
+	} else {
+		// POD -> Cash Points
+		if (.@owned <= 0) {
+			mes .npc_name$;
+			mes "You don't have any ^FF0000" + .pod_name$ + "^000000.";
+			close;
+		}
+		.@cash_room = .max_cash - #CASHPOINTS;
+		.@max_by_cash = .@cash_room / .rate;
+		if (.@max_by_cash <= 0) {
+			mes .npc_name$;
+			mes "Converting even 1 " + .pod_name$ + " would exceed the maximum Cash Points limit (" + callfunc("F_InsertComma", .max_cash) + ").";
+			close;
+		}
+		.@max = min(.@owned, .@max_by_cash);
+		mes .npc_name$;
+		mes "How many ^1A66FF" + .pod_name$ + "^000000 do you want to convert to Cash Points? (^1A66FF" + .rate + "^000000 Cash Points each)";
+		mes "Max: ^1A66FF" + callfunc("F_InsertComma", .@max) + "^000000 (enter 0 to cancel)";
+		next;
+
+		input .@qty, 0, .@max;
+		if (.@qty <= 0) {
+			mes .npc_name$;
+			mes "Exchange cancelled.";
+			close;
+		}
+		.@gain = .@qty * .rate;
+		if (countitem(.pod_id) < .@qty) {
+			mes .npc_name$;
+			mes "You don't have enough " + .pod_name$ + ".";
+			close;
+		}
+		if (.@gain > (.max_cash - #CASHPOINTS)) {
+			mes .npc_name$;
+			mes "That exchange would exceed the maximum Cash Points limit.";
+			close;
+		}
+		delitem .pod_id, .@qty;
+		#CASHPOINTS += .@gain;
+		mes .npc_name$;
+		mes "Exchanged ^FF3355" + callfunc("F_InsertComma", .@qty) + "x " + .pod_name$ + "^000000 for ^00A000" + callfunc("F_InsertComma", .@gain) + "^000000 Cash Points.";
+		close;
+	}
+
+OnInit:
+	.npc_name$ = "[POD Exchanger]";
+	.pod_id = 7179; // Donation_Card (Proof of Donation)
+	.pod_name$ = getitemname(.pod_id);
+	.rate = 100; // 1 Proof of Donation = 100 Cash Shop Points
+	.max_cash = 2147483647;
+	end;
+}
