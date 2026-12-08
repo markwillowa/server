@@ -1,0 +1,453 @@
+//===== rAthena Script =======================================
+//= Costume Converter NPC (PODs)
+//===== Description: =========================================
+//= Converts equipped Upper/Mid/Low headgears (including
+//= supported quest & mall headgears) into their Costume
+//= counterpart using Proof of Donation (7179).
+//============================================================
+
+turbo_room,64,88,5	script	Costume Converter	864,{
+	.@n$ = "[Costume Converter]";
+	.@pods = countitem(.pod_id);
+
+	mes .@n$;
+	mes "I can permanently convert your equipped headgear into a ^0055FFCostume^000000 item so you keep its look without using your stat/card slot.";
+	mes "Conversion Fee: ^FF3355" + .pod_cost + "x " + getitemname(.pod_id) + "^000000";
+	mes "Your PODs: ^1A66FF" + callfunc("F_InsertComma", .@pods) + "^000000";
+	next;
+
+	switch (select(
+		"Convert Equipped Headgear",
+		"Check Convertible Quest Headgears",
+		"How It Works",
+		"Cancel"
+	)) {
+	case 1:
+		setarray .@slots[0], EQI_HEAD_TOP, EQI_HEAD_MID, EQI_HEAD_LOW;
+		setarray .@snames$[0], "Upper Headgear", "Middle Headgear", "Lower Headgear";
+
+		.@menu$ = "";
+		for (.@i = 0; .@i < 3; .@i++) {
+			.@s = .@slots[.@i];
+			if (getequipisequiped(.@s)) {
+				.@id = getequipid(.@s);
+				.@cid = callfunc("F_GetCostumeId", getiteminfo(.@id, ITEMINFO_VIEW));
+				if (.@cid > 0)
+					.@menu$ += .@snames$[.@i] + " - ^008800" + getitemname(.@id) + "^000000:";
+				else
+					.@menu$ += .@snames$[.@i] + " - ^777777" + getitemname(.@id) + " (No Costume)^000000:";
+			} else {
+				.@menu$ += .@snames$[.@i] + " - ^999999(Empty)^000000:";
+			}
+		}
+		.@menu$ += "^777777Cancel^000000";
+
+		.@sel = select(.@menu$) - 1;
+		if (.@sel < 0 || .@sel >= 3) close;
+
+		.@slot = .@slots[.@sel];
+		if (!getequipisequiped(.@slot)) {
+			mes .@n$;
+			mes "You do not have anything equipped in your " + .@snames$[.@sel] + " slot.";
+			close;
+		}
+
+		.@id = getequipid(.@slot);
+		.@view = getiteminfo(.@id, ITEMINFO_VIEW);
+		.@cid = callfunc("F_GetCostumeId", .@view);
+		if (.@cid <= 0) {
+			mes .@n$;
+			mes "^0055FF" + getitemname(.@id) + "^000000 does not have a matching Costume item in the server database.";
+			close;
+		}
+
+		for (.@c = 0; .@c < 4; .@c++) {
+			if (getequipcardid(.@slot, .@c) > 0) {
+				mes .@n$;
+				mes "^FF3355Safety Block:^000000 Your ^0055FF" + getitemname(.@id) + "^000000 has a card or enchant slotted!";
+				mes "Please remove any cards using the ^0055FFCard Remover^000000 first so they are not lost.";
+				close;
+			}
+		}
+
+		if (countitem(.pod_id) < .pod_cost) {
+			mes .@n$;
+			mes "You need ^FF3355" + .pod_cost + "x " + getitemname(.pod_id) + "^000000 to convert this headgear.";
+			close;
+		}
+
+		.@ref = getequiprefinerycnt(.@slot);
+		mes .@n$;
+		mes "Convert: ^0055FF" + getitemname(.@id) + "^000000";
+		mes "Into: ^008800" + getitemname(.@cid) + "^000000";
+		mes "Fee: ^FF3355" + .pod_cost + "x " + getitemname(.pod_id) + "^000000";
+		mes " ";
+		mes "^FF3355WARNING:^000000 The original headgear will be ^FF3355consumed^000000! All item stats" + (.@ref > 0 ? " and its ^FF3355+" + .@ref + " refine^000000" : "") + " will NOT carry over to the Costume.";
+		next;
+
+		if (select("Confirm Conversion:Cancel") != 1) close;
+
+		if (!getequipisequiped(.@slot) || getequipid(.@slot) != .@id) {
+			mes .@n$;
+			mes "Your equipped headgear changed. Please try again.";
+			close;
+		}
+		if (countitem(.pod_id) < .pod_cost) {
+			mes .@n$;
+			mes "You do not have enough " + getitemname(.pod_id) + ".";
+			close;
+		}
+		if (!checkweight(.@cid, 1)) {
+			mes .@n$;
+			mes "You are carrying too much weight to receive the Costume.";
+			close;
+		}
+
+		delequip .@slot;
+		delitem .pod_id, .pod_cost;
+		getitem .@cid, 1;
+		specialeffect2 EF_REFINEOK;
+
+		mes .@n$;
+		mes "Done! You received ^008800" + getitemname(.@cid) + "^000000.";
+		mes "Check your ^0055FFCostume^000000 equipment tab to wear it!";
+		close;
+
+	case 2:
+		setarray .@qids[0], 5312, 5137, 5211, 5325, 5254, 5286, 5359, 5340, 5345, 5374, 5383, 5384;
+		mes .@n$;
+		mes "^0055FFSupported Quest Headgears:^000000";
+		for (.@i = 0; .@i < getarraysize(.@qids); .@i++) {
+			.@cid = callfunc("F_GetCostumeId", getiteminfo(.@qids[.@i], ITEMINFO_VIEW));
+			mes " ~ " + getitemname(.@qids[.@i]) + " -> ^008800" + getitemname(.@cid) + "^000000";
+		}
+		next;
+		mes .@n$;
+		mes "Many standard & Item Mall headgears (such as Valkyrie Helm, Glasses, Bunny Band, etc.) are also supported! Equip one and choose ^0055FFConvert Equipped Headgear^000000 to check.";
+		close;
+
+	case 3:
+		mes .@n$;
+		mes " ~ Equip any eligible Upper, Middle, or Lower headgear.";
+		mes " ~ Remove any cards from it first.";
+		mes " ~ Pay ^FF3355" + .pod_cost + "x " + getitemname(.pod_id) + "^000000 to turn it into a ^008800Costume^000000.";
+		mes " ~ Costumes equip in the Costume tab and never give stats or card slots.";
+		close;
+
+	default:
+		close;
+	}
+
+OnInit:
+	.pod_id = 7179;
+	.pod_cost = 5;
+	end;
+}
+
+function	script	F_GetCostumeId	{
+	.@view = getarg(0);
+	switch (.@view) {
+	case 1: return 19578; // Costume Googles
+	case 2: return 19843; // Costume Kitty Band
+	case 3: return 19888; // Costume Glasses
+	case 5: return 19633; // Costume Flower Band
+	case 6: return 20203; // Costume Bandana
+	case 7: return 19844; // Costume Turban
+	case 8: return 19634; // Costume Flu Mask
+	case 10: return 31486; // C Diver's Goggles
+	case 11: return 20074; // Costume Biretta
+	case 13: return 31487; // C Eye Bandage
+	case 14: return 31154; // C Cap
+	case 15: return 19625; // Costume Bunny Band
+	case 16: return 19632; // Costume Hat
+	case 19: return 19629; // Costume Tiara
+	case 23: return 19887; // Costume Cyclops Glasses
+	case 26: return 19886; // Costume Purple Glasses
+	case 27: return 31155; // Costume Spinning Eyes
+	case 28: return 19847; // Costume Big Ribbon
+	case 29: return 19789; // Costume Sweet Gent
+	case 30: return 19799; // Costume Golden Gear
+	case 31: return 19720; // Costume Romantic Gent
+	case 32: return 20180; // Costume Western Grace
+	case 33: return 19719; // Costume Coronet
+	case 34: return 19833; // Costume Fillet
+	case 35: return 31131; // Costume Monk Hat
+	case 36: return 20093; // Costume Wizard Hat
+	case 38: return 19529; // Costume Angel Wing
+	case 39: return 19731; // Costume Evolved Evil Wing
+	case 40: return 19526; // Costume Helm
+	case 41: return 19549; // Costume Magestic Goat
+	case 43: return 19527; // Costume Spiky Band
+	case 44: return 19790; // Costume Wedding Veil
+	case 45: return 19630; // Costume Crown
+	case 46: return 19635; // Costume Mini Propeller
+	case 48: return 20161; // Costume Army Cap
+	case 50: return 19583; // Costume Zorro Mask
+	case 51: return 31443; // C Munak Hat Upper
+	case 53: return 19528; // Costume Iron Cain
+	case 58: return 19525; // Costume Jack A Dandy
+	case 61: return 20055; // Costume Ghost Bandana
+	case 62: return 20320; // Costume Red Bandana
+	case 64: return 19637; // Costume Nurse Cap
+	case 65: return 19638; // Costume Mr. Smile
+	case 67: return 19639; // Costume Sakkat
+	case 70: return 19941; // Costume Ear Muffs
+	case 71: return 19939; // Costume Antlers
+	case 72: return 19797; // Costume Apple of Archer
+	case 73: return 19551; // Costume Elven Ears
+	case 74: return 31034; // Costume Pirates Hood
+	case 75: return 31129; // Costume Scratch Mask
+	case 79: return 20059; // Costume Welding Mask
+	case 82: return 19885; // Costume Blinker
+	case 83: return 19734; // Costume Binoculars
+	case 85: return 19524; // Costume Green Feeler
+	case 86: return 19901; // Costume Orc Helm
+	case 87: return 19628; // Costume Headset
+	case 88: return 31711; // Costume Jewel Crown
+	case 89: return 19865; // Costume Joker Jester
+	case 91: return 19736; // Costume Gas Mask
+	case 92: return 20142; // Costume Machoman Glasses
+	case 93: return 19795; // Costume Grand Circlet
+	case 94: return 20178; // Costume Puppy Love
+	case 95: return 20060; // Costume Construction Helmet
+	case 96: return 31130; // Costume Indian Hairband
+	case 98: return 20050; // Costume Ph.D Hat
+	case 100: return 19735; // Costume Fin Helm
+	case 101: return 20090; // Costume Egg Shell
+	case 102: return 19545; // Costume Boy's Cap
+	case 103: return 19796; // Costume Bone Helm
+	case 104: return 20057; // Costume Feather Bonnet
+	case 105: return 19619; // Costume Corsair
+	case 109: return 20118; // Costume Cake Hat
+	case 110: return 20472; // Costume Helm of Angel
+	case 111: return 20013; // Costume Chef Hat
+	case 114: return 19533; // Costume Spore Hat
+	case 115: return 19733; // Costume Panda Cap
+	case 117: return 20348; // Costume Sunday Hat
+	case 118: return 20304; // Costume Raccoon Hat
+	case 120: return 19832; // Costume Poring Hat
+	case 123: return 19547; // Costume Deviruchi Cap
+	case 124: return 20182; // Costume Rainbow Eggshell
+	case 125: return 19550; // Costume Blush
+	case 127: return 19845; // Costume Bao Bao
+	case 128: return 19846; // Costume Opera Masque
+	case 130: return 19662; // Costume Magician Hat
+	case 131: return 20185; // Costume Fashionable Glasses
+	case 137: return 19580; // Costume Sphinx Helm
+	case 139: return 31444; // C Bongun Hat Upper
+	case 142: return 19782; // Costume Refined Drooping Cat
+	case 143: return 19851; // Costume Teddybear Hat
+	case 146: return 19829; // Costume Straw Hat
+	case 150: return 19862; // Costume Succubus Horn
+	case 151: return 20330; // Costume Sombrero
+	case 152: return 19621; // Costume Evil Wing Ear
+	case 153: return 19618; // Costume Kitsune Mask
+	case 154: return 20058; // Costume Hot Blood Headband
+	case 156: return 19863; // Costume Incubus Horn
+	case 158: return 19781; // Costume Angel Wing Ears
+	case 160: return 20119; // Costume Beanie
+	case 162: return 20138; // Costume Sea Otter Hat
+	case 165: return 19786; // Costume Crown of Mistress
+	case 167: return 20224; // Costume Red Tailed Ribbon
+	case 168: return 19931; // Costume Lazy Smokie
+	case 169: return 19889; // Costume Small Ribbons
+	case 170: return 19791; // Costume Alarm Mask
+	case 171: return 19792; // Costume Poker Face
+	case 172: return 19793; // Costume Surprised Mask
+	case 173: return 19794; // Costume Annoyed Mask
+	case 174: return 19732; // Costume Goblin Leader Mask
+	case 175: return 20004; // Costume Big Golden Bell
+	case 176: return 31401; // C Nuns Veil
+	case 180: return 19553; // Costume Assassin Mask
+	case 182: return 31171; // Costume Nekomimi
+	case 184: return 19644; // Costume Takius Blindfold
+	case 185: return 19624; // Costume Blank Eyes
+	case 189: return 19620; // Costume Detective Hat
+	case 190: return 19701; // Costume Red Bonnet
+	case 192: return 19852; // Costume Galapago Cap
+	case 193: return 19614; // Costume Super Novice Hat
+	case 195: return 19828; // Costume Bucket Hat
+	case 196: return 19984; // Costume Fashion Winter Hat
+	case 198: return 20181; // Costume Mystic Rose
+	case 199: return 19617; // Costume Puppy Headband
+	case 200: return 20244; // Costume Zealotus Mask
+	case 205: return 31163; // Costume Sheep Hat
+	case 206: return 20225; // Costume Pumpkin-Head
+	case 207: return 31570; // C Cyclops Visor
+	case 208: return 19716; // Costume Alice Doll
+	case 209: return 19597; // Costume Magic Eyes
+	case 210: return 19592; // Costume Hibiscus
+	case 211: return 19640; // Costume Charming Ribbon
+	case 212: return 20017; // Costume Marionette Doll
+	case 213: return 19555; // Costume Crescent Moon Helm
+	case 216: return 19834; // Costume Baseball Cap
+	case 217: return 19666; // Costume Cookie Hat
+	case 220: return 19612; // Costume Note Headphone
+	case 221: return 19645; // Costume Phoenix Crown
+	case 223: return 31128; // Costume Bride Mask
+	case 224: return 19585; // Costume Feather Beret
+	case 225: return 19546; // Costume Valkyrie Helm
+	case 226: return 31037; // Costume Beret
+	case 227: return 31036; // Costume Used Hat
+	case 230: return 19554; // Costume Hahoe Mask
+	case 231: return 21300; // Costume Lion Mask
+	case 233: return 19641; // Costume Helm of Darkness
+	case 236: return 19657; // Costume Captain Hat
+	case 237: return 19593; // Costume Laurel Wreath
+	case 239: return 19590; // Costume Maiden's Twin Ribbon
+	case 240: return 19656; // Wandering Minstrel Hat
+	case 241: return 19648; // Costume Autumn Leaves
+	case 249: return 19878; // Costume Evolved Drooping Bunny
+	case 250: return 20186; // Costume Magni's Cap
+	case 251: return 20187; // Costume Fricca's Circlet
+	case 252: return 19660; // Costume Coppola
+	case 253: return 19680; // Costume Tongue Mask
+	case 256: return 20188; // Costume Morpheus's Hood
+	case 257: return 19784; // Costume Morrigane's Helm
+	case 258: return 20189; // Costume Goibne's Helm
+	case 261: return 19774; // Costume Laurel
+	case 264: return 19596; // Costume Flapping Angel Wing
+	case 265: return 19595; // Costume April's Fool Day
+	case 266: return 19627; // Costume Satellite Hairband
+	case 268: return 31556; // C Moonlight Flower Hat Upper
+	case 269: return 19653; // Costume Marcher Hat
+	case 271: return 19647; // Costume Red Deviruchi Hat
+	case 279: return 19659; // Costume Brown Beanie
+	case 280: return 19987; // Costume Blue Fur Hat
+	case 281: return 20237; // Costume Pink Beanie
+	case 282: return 31809; // Costume Pointy Hat (Red)
+	case 283: return 31394; // Costume Magician White Hat
+	case 285: return 31119; // Costume Magician Hat Blue
+	case 286: return 31610; // C Yellow Wizardry Hat
+	case 296: return 19802; // Costume Lazy Ninetail
+	case 297: return 19835; // Costume Lif Doll Hat
+	case 298: return 19727; // Costume Devilring Hat
+	case 309: return 19822; // Costume Yellow Doogun
+	case 311: return 19608; // Costume Baby Chick
+	case 312: return 19757; // Costume Water Lily Crown
+	case 313: return 19694; // Costume Vane Hairpin
+	case 314: return 20066; // Costume Pecopeco Hairband
+	case 315: return 19658; // Costume Vacation Hat
+	case 316: return 19609; // Costume Red Glasses
+	case 317: return 19839; // Costume Vanilmirth Hat
+	case 319: return 20009; // Costume Dragon Skull Hat
+	case 320: return 19646; // Costume Ramen Hat
+	case 322: return 20007; // Costume Horned Hat
+	case 324: return 20121; // Costume Flower Lily
+	case 325: return 20084; // Costume Ceremonial Hat
+	case 328: return 31899; // Costume Freyja's Crown
+	case 333: return 19812; // Costume Big Hibiscus
+	case 334: return 19557; // Costume Ayothaya Hat
+	case 335: return 19748; // Costume Diadem
+	case 336: return 20166; // Costume Hockey Mask
+	case 341: return 20236; // Costume Arc Angeling Hat
+	case 343: return 19715; // Costume Scarf
+	case 344: return 19712; // Costume Little Angel Doll
+	case 345: return 20145; // Costume Robo Eye
+	case 346: return 19615; // Costume Loki Mask
+	case 348: return 31090; // Costume Angelring Hat
+	case 354: return 19724; // Costume Deprote Doll Hat
+	case 359: return 31148; // Costume Drooping W Doll
+	case 361: return 20129; // Costume Poporing Cap
+	case 365: return 31553; // C Wings Of Victory Mid
+	case 366: return 19611; // Costume Peco Ears
+	case 367: return 19654; // Costume Ship Captain Hat
+	case 368: return 19616; // Costume Wickebine's Black Cat Ears
+	case 369: return 19605; // Costume Gang Scarf
+	case 371: return 20127; // Costume Abysmal Knight Helm
+	case 372: return 19690; // Costume Dark Snake Lord Hat
+	case 376: return 19942; // Costume Orchid Hairband
+	case 378: return 31204; // C Drooping White Cat
+	case 380: return 19836; // Costume Majestic Goat
+	case 381: return 31205; // C Large Orc Hero Helm
+	case 384: return 19876; // Costume Bunny Top Hat
+	case 385: return 20277; // Costume Balloon Hat
+	case 386: return 20105; // Costume Fish Head
+	case 388: return 19678; // Costume Bell Ribbon
+	case 389: return 20204; // Costume Hunter Hat
+	case 390: return 19702; // Costume Twin Pompom By JB
+	case 392: return 19729; // Costume Neko Mimi Kafra
+	case 394: return 20146; // Costume Angel of Ghost
+	case 395: return 20222; // Costume Blue Sheep Santa Hat
+	case 398: return 19655; // Costume Tiraya Bonnet
+	case 401: return 20410; // Costume Bone Head
+	case 403: return 19801; // Costume Foxhat
+	case 404: return 19722; // Costume Black Glasses
+	case 405: return 19769; // Costume Elf Ears
+	case 407: return 31552; // C Blue Ribbon Mid
+	case 411: return 19582; // Costume Cowboy Hat
+	case 420: return 19956; // Costume Soldier Hat
+	case 422: return 19810; // Costume Ifrit Ear
+	case 427: return 31801; // Costume Creative Convention Cap
+	case 428: return 31802; // Costume Creative Convention Chapeau
+	case 434: return 31838; // Costume Asia Masters Gold Wreath
+	case 437: return 20056; // Costume Bride's Corolla
+	case 448: return 19548; // Costume Frog Cap
+	case 454: return 19841; // Costume Dragon Helm Copper
+	case 461: return 20020; // Costume Zaha Doll Hat
+	case 465: return 19953; // Costume Parade Cap
+	case 473: return 20065; // Costume Grand Peco Hairband
+	case 475: return 20106; // Costume Classic Hat
+	case 476: return 20080; // Costume Shaman Hair Ornament
+	case 477: return 19623; // Costume Bijofnil Wings
+	case 478: return 20042; // Costume Hermos Cap
+	case 479: return 20006; // Costume Dark Knight Mask
+	case 480: return 19924; // Costume Odin Mask
+	case 484: return 31323; // C Yellow Hunting Cap
+	case 485: return 31242; // C Anubis Hat Upper
+	case 486: return 31169; // Costume Hilarious Bandit Hat
+	case 489: return 31238; // C True Love Upper
+	case 490: return 19598; // Costume Wandering Wolf Hat
+	case 491: return 19819; // Costume Gang Doogun
+	case 492: return 31663; // Costume Fairy Asara Hat
+	case 493: return 31170; // Costume Wings of Wind
+	case 495: return 31053; // Costume Drooping Eddga
+	case 497: return 19652; // Costume Rabbit Magic Hat
+	case 500: return 19607; // Costume Love Chick Hat
+	case 501: return 19866; // Costume Blue Pajamas
+	case 502: return 19867; // Costume Pink Pajama Hat
+	case 503: return 31696; // Costume Shark Hat
+	case 506: return 19874; // Costume Carnival Circlet
+	case 508: return 20045; // Costume Samambaia
+	case 513: return 400124; // Costume Majestic Goat of Dawn
+	case 514: return 31807; // Costume Cyber Peacock
+	case 520: return 19714; // Costume Lady Tanee Doll
+	case 521: return 19986; // Costume Lunatic Hat
+	case 522: return 19758; // Costume Frog King Hat
+	case 523: return 31312; // C Hades Helm
+	case 525: return 19559; // Costume Baby Dragon Hat
+	case 527: return 19560; // Costume Coati Hat
+	case 529: return 31182; // Costume Side Cap
+	case 530: return 31256; // C Jaguar Mask
+	case 533: return 19536; // Costume Rose Corsage
+	case 536: return 31413; // C_ Taurus Crown
+	case 539: return 19763; // Costume Leaf Cat Hat
+	case 540: return 20322; // Costume Seal Hat
+	case 541: return 19530; // Costume Wild Rose
+	case 544: return 20414; // Costume Crown Of Deceit
+	case 545: return 19563; // Costume Dragon Arhat Mask
+	case 546: return 19564; // Costume Tiger Arhat Mask
+	case 548: return 31253; // C Rinzu Helmet
+	case 551: return 31889; // Costume Gemini Crown
+	case 558: return 31415; // Costume Wanderer's Sakkat
+	case 560: return 31414; // C Cancer Diadem
+	case 564: return 31206; // C Rune Hairband
+	case 586: return 19721; // Costume Darkness Helm
+	case 587: return 19745; // Costume Holy Marching Hat
+	case 589: return 19599; // Costume Imp Hat
+	case 595: return 19853; // Costume Filir Wings
+	case 596: return 31526; // C Shaman Hat
+	case 610: return 19756; // Costume Holy Mom Love
+	case 613: return 19579; // Costume Red Wind Hat
+	case 619: return 19697; // Costume Rudolph Santa Hat
+	case 661: return 19954; // Costume 3D Glasses
+	case 713: return 19904; // Costume Skull cap
+	case 717: return 19903; // Costume Witch's Hat
+	case 757: return 19568; // Costume Ancient Horns
+	case 759: return 19570; // Costume Mercury Riser
+	case 770: return 19571; // Costume White Musang Hat
+	case 771: return 19572; // Costume Black Musang Hat
+	default:
+		return 0;
+	}
+}

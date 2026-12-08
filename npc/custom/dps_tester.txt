@@ -1,0 +1,548 @@
+//===== rAthena Script =======================================
+//= DPS Punching Bag & Emperium Breaker Tester (Mall)
+//===== Description: =========================================
+//= NPC at turbo_room,113,119,4 that opens a private solo
+//= instance (guild_vs4) for testing gear/cards/DPS against
+//= customizable punching bags and Emperium break times.
+//============================================================
+
+turbo_room,113,119,4	script	DPS & Emperium Tester	733,{
+	.@n$ = "[DPS & Emperium Tester]";
+
+	mes .@n$;
+	mes "Welcome! Enter a private solo training arena to test your ^0055FFgear, cards, ASPD, DPS^000000, or ^FF3355Emperium Break Time^000000.";
+	next;
+
+	switch (select(
+		"Enter Private Training Room",
+		"Emperium Breaker Top 10 (Normal)",
+		"Emperium Breaker Top 10 (WoE -20%)",
+		"How It Works",
+		"Cancel"
+	)) {
+	case 1:
+		.@inst = instance_id(IM_CHAR);
+		if (.@inst > 0) {
+			mes .@n$;
+			mes "You already have an active Training Room.";
+			next;
+			if (select("Resume Current Room:Create Fresh Room:Cancel") == 3) close;
+			if (@menu == 2) {
+				instance_destroy(.@inst);
+				.@inst = instance_create("DPS Training Room", IM_CHAR);
+			}
+		} else {
+			.@inst = instance_create("DPS Training Room", IM_CHAR);
+		}
+
+		if (.@inst < 0) {
+			mes .@n$;
+			mes "^FF3355Failed to create Training Room (Error: " + .@inst + "). Please try again.^000000";
+			close;
+		}
+
+		.@res = instance_enter("DPS Training Room", -1, -1, getcharid(0), .@inst);
+		if (.@res != IE_OK) {
+			mes .@n$;
+			mes "^FF3355Could not enter Training Room (Error: " + .@res + ").^000000";
+			close;
+		}
+		end;
+
+	case 2:
+		mes .@n$;
+		mes "^0055FF=== Emperium Top 10 (Normal Mode) ===^000000";
+		callsub L_ShowBoard, 0;
+		close;
+
+	case 3:
+		mes .@n$;
+		mes "^FF3355=== Emperium Top 10 (WoE -20% Mode) ===^000000";
+		callsub L_ShowBoard, 1;
+		close;
+
+	case 4:
+		mes .@n$;
+		mes "^0055FFDPS Punching Bag:^000000";
+		mes " ~ Choose Normal or Boss class, Size, Race, Element, and DEF/MDEF.";
+		mes " ~ Parse begins on your ^FF3355first hit^000000 and tracks Total Damage, Average DPS, and Peak 1s DPS.";
+		next;
+		mes .@n$;
+		mes "^FF3355Emperium Breaker Test:^000000";
+		mes " ~ Spawns an Emperium (68,430 HP, Small, Angel, Holy Lv1, DEF 40, MDEF 50, skill-immune).";
+		mes " ~ ^0055FFNormal Mode^000000 uses 100% attack damage.";
+		mes " ~ ^FF3355WoE Simulation Mode^000000 applies -20% damage taken to match WoE/GvG short/long rates.";
+		close;
+
+	default:
+		close;
+	}
+
+L_ShowBoard:
+	.@woe = getarg(0);
+	.@count = .@woe ? getarraysize($emp_woe_ms) : getarraysize($emp_norm_ms);
+	if (.@count == 0) {
+		mes "No records yet. Be the first!";
+		return;
+	}
+	for (.@i = 0; .@i < .@count; .@i++) {
+		.@ms = .@woe ? $emp_woe_ms[.@i] : $emp_norm_ms[.@i];
+		.@name$ = .@woe ? $emp_woe_name$[.@i] : $emp_norm_name$[.@i];
+		.@job$ = .@woe ? $emp_woe_job$[.@i] : $emp_norm_job$[.@i];
+		.@time$ = callfunc("F_FormatEmpMs", .@ms);
+		.@dps = (.@ms > 0) ? (68430 * 1000 / .@ms) : 0;
+		mes (.@i + 1) + ". ^0055FF" + .@name$ + "^000000 (" + .@job$ + ") - ^FF3355" + .@time$ + "^000000 (" + callfunc("F_InsertComma", .@dps) + " DPS)";
+	}
+	return;
+}
+
+guild_vs4,50,38,4	script	Arena Master#dps_in	733,{
+	.@n$ = "[Arena Master]";
+	'map$ = instance_mapname("guild_vs4");
+
+	mes .@n$;
+	mes "Welcome to your private Training Room.";
+	if ('dps_active)
+		mes "Status: ^008800DPS Parse Running^000000";
+	else if ('emp_active)
+		mes "Status: ^FF3355Emperium Test Active^000000";
+	else
+		mes "Status: ^777777Idle^000000";
+	next;
+
+	switch (select(
+		"Spawn DPS Punching Bag",
+		"Start Emperium Breaker Test",
+		"Stop Current Test / Clear Arena",
+		"Restore HP & SP",
+		"Remove Buffs (Dispell)",
+		"Exit to Turbo Room",
+		"Cancel"
+	)) {
+	case 1:
+		if ('dps_active || 'emp_active) {
+			mes .@n$;
+			mes "A test is currently active. Stop it first before starting another.";
+			close;
+		}
+		callsub L_ConfigureDummy;
+		end;
+
+	case 2:
+		if ('dps_active || 'emp_active) {
+			mes .@n$;
+			mes "A test is currently active. Stop it first before starting another.";
+			close;
+		}
+		mes .@n$;
+		mes "Select Emperium Test Mode:";
+		next;
+		.@mode = select(
+			"Normal Rates (100% Damage):WoE Simulation (-20% Damage):Cancel"
+		);
+		if (.@mode == 3) close;
+		'emp_woe = (.@mode == 2);
+		'emp_cid = getcharid(0);
+		'emp_aid = getcharid(3);
+		'emp_cname$ = strcharinfo(0);
+		'emp_cjob$ = jobname(Class);
+		'emp_active = 1;
+		percentheal 100, 100;
+		close2;
+		donpcevent instance_npcname(strnpcinfo(0)) + "::OnStartEmpCountdown";
+		end;
+
+	case 3:
+		callsub L_StopAll;
+		mes .@n$;
+		mes "All active tests stopped and targets cleared.";
+		close;
+
+	case 4:
+		percentheal 100, 100;
+		mes .@n$;
+		mes "Your HP and SP have been fully restored.";
+		close;
+
+	case 5:
+		sc_end SC_ALL;
+		percentheal 100, 100;
+		mes .@n$;
+		mes "All active buffs and status effects have been cleared.";
+		close;
+
+	case 6:
+		callsub L_StopAll;
+		warp "turbo_room", 113, 115;
+		instance_destroy();
+		end;
+
+	default:
+		close;
+	}
+
+OnInstanceInit:
+	.@m$ = instance_mapname("guild_vs4");
+	setmapflag .@m$, mf_nomemo;
+	setmapflag .@m$, mf_noteleport;
+	setmapflag .@m$, mf_nobranch;
+	setmapflag .@m$, mf_nopenalty;
+	setmapflag .@m$, mf_nosave;
+	'dps_active = 0;
+	'emp_active = 0;
+	'dummy_gid = 0;
+	'emp_gid = 0;
+	end;
+
+L_StopAll:
+	'dps_active = 0;
+	'emp_active = 0;
+	killmonster 'map$, "All";
+	'dummy_gid = 0;
+	'emp_gid = 0;
+	return;
+
+L_ConfigureDummy:
+	mes .@n$;
+	mes "Choose a Punching Bag preset:";
+	next;
+	.@preset = select(
+		"Standard Dummy (Normal, Neutral 1, DEF 0):Boss Dummy (Boss, Neutral 1, DEF 20):Demi-Human Dummy (Player-like, Med, DEF 30):Custom Target Settings:Cancel"
+	);
+	if (.@preset == 5) close;
+
+	// Defaults
+	'd_boss = 0;
+	'd_size = Size_Medium;
+	'd_race = RC_FORMLESS;
+	'd_ele = ELE_NEUTRAL;
+	'd_elelv = 1;
+	'd_def = 0;
+	'd_mdef = 0;
+	'd_label$ = "Training Dummy";
+
+	if (.@preset == 1) {
+		'd_label$ = "Standard Dummy";
+	} else if (.@preset == 2) {
+		'd_boss = 1;
+		'd_size = Size_Large;
+		'd_race = RC_DEMON;
+		'd_def = 20;
+		'd_mdef = 20;
+		'd_label$ = "Boss Dummy";
+	} else if (.@preset == 3) {
+		'd_race = RC_DEMIHUMAN;
+		'd_def = 30;
+		'd_mdef = 15;
+		'd_label$ = "Demi-Human Dummy";
+	} else {
+		mes .@n$;
+		mes "Target Class:";
+		'd_boss = select("Normal Monster:Boss / MVP") - 1;
+
+		mes .@n$;
+		mes "Target Size:";
+		switch (select("Small:Medium:Large")) {
+		case 1: 'd_size = Size_Small; break;
+		case 2: 'd_size = Size_Medium; break;
+		case 3: 'd_size = Size_Large; break;
+		}
+
+		mes .@n$;
+		mes "Target Race:";
+		switch (select("Formless:Undead:Brute:Plant:Insect:Fish:Demon:Demi-Human:Angel:Dragon")) {
+		case 1: 'd_race = RC_FORMLESS; break;
+		case 2: 'd_race = RC_UNDEAD; break;
+		case 3: 'd_race = RC_BRUTE; break;
+		case 4: 'd_race = RC_PLANT; break;
+		case 5: 'd_race = RC_INSECT; break;
+		case 6: 'd_race = RC_FISH; break;
+		case 7: 'd_race = RC_DEMON; break;
+		case 8: 'd_race = RC_DEMIHUMAN; break;
+		case 9: 'd_race = RC_ANGEL; break;
+		case 10: 'd_race = RC_DRAGON; break;
+		}
+
+		mes .@n$;
+		mes "Target Element:";
+		switch (select("Neutral:Water:Earth:Fire:Wind:Poison:Holy:Dark:Ghost:Undead")) {
+		case 1: 'd_ele = ELE_NEUTRAL; break;
+		case 2: 'd_ele = ELE_WATER; break;
+		case 3: 'd_ele = ELE_EARTH; break;
+		case 4: 'd_ele = ELE_FIRE; break;
+		case 5: 'd_ele = ELE_WIND; break;
+		case 6: 'd_ele = ELE_POISON; break;
+		case 7: 'd_ele = ELE_HOLY; break;
+		case 8: 'd_ele = ELE_DARK; break;
+		case 9: 'd_ele = ELE_GHOST; break;
+		case 10: 'd_ele = ELE_UNDEAD; break;
+		}
+
+		mes .@n$;
+		mes "Element Level (1-4):";
+		'd_elelv = select("Level 1:Level 2:Level 3:Level 4");
+
+		mes .@n$;
+		mes "Hard DEF (0-90):";
+		input 'd_def, 0, 90;
+
+		mes .@n$;
+		mes "Hard MDEF (0-90):";
+		input 'd_mdef, 0, 90;
+		'd_label$ = "Custom Dummy";
+	}
+
+	mes .@n$;
+	mes "Select parse duration:";
+	next;
+	switch (select("10 Seconds:20 Seconds:30 Seconds:Endless (Until Stopped):Cancel")) {
+	case 1: 'd_dur = 10000; break;
+	case 2: 'd_dur = 20000; break;
+	case 3: 'd_dur = 30000; break;
+	case 4: 'd_dur = 0; break;
+	default: close;
+	}
+
+	'dps_active = 1;
+	'dps_aid = getcharid(3);
+	close2;
+	donpcevent instance_npcname(strnpcinfo(0)) + "::OnStartDPS";
+	return;
+
+OnStartDPS:
+	.@m$ = instance_mapname("guild_vs4");
+	'map$ = .@m$;
+	killmonster .@m$, "All";
+	.@base_mob = 'd_boss ? 1905 : 1002;
+	'dummy_gid = monster(.@m$, 50, 50, 'd_label$, .@base_mob, 1, instance_npcname(strnpcinfo(0)) + "::OnDummyDead");
+	if ('dummy_gid <= 0) {
+		'dps_active = 0;
+		end;
+	}
+
+	.@mode = 'd_boss ? (MD_KNOCKBACKIMMUNE | MD_STATUSIMMUNE) : MD_KNOCKBACKIMMUNE;
+	.@maxhp = 500000000;
+	setunitdata 'dummy_gid, UMOB_CLASS, 1905;
+	setunitdata 'dummy_gid, UMOB_MODE, .@mode;
+	setunitdata 'dummy_gid, UMOB_MAXHP, .@maxhp;
+	setunitdata 'dummy_gid, UMOB_HP, .@maxhp;
+	setunitdata 'dummy_gid, UMOB_ATKMIN, 0;
+	setunitdata 'dummy_gid, UMOB_ATKMAX, 0;
+	setunitdata 'dummy_gid, UMOB_DEF, 'd_def;
+	setunitdata 'dummy_gid, UMOB_MDEF, 'd_mdef;
+	setunitdata 'dummy_gid, UMOB_SIZE, 'd_size;
+	setunitdata 'dummy_gid, UMOB_RACE, 'd_race;
+	setunitdata 'dummy_gid, UMOB_ELETYPE, 'd_ele;
+	setunitdata 'dummy_gid, UMOB_ELELEVEL, 'd_elelv;
+
+	instance_announce 0, 'd_label$ + " ready at (50,50)! Attack it to start the DPS timer.", bc_map, "0x00FF99";
+
+	.@prev_hp = .@maxhp;
+	.@total_dmg = 0;
+	.@started = 0;
+	.@start_ms = 0;
+	.@win_dmg = 0;
+	.@win_ticks = 0;
+	.@peak_dps = 0;
+	.@report_tick = 0;
+
+	while ('dps_active && unitexists('dummy_gid)) {
+		sleep 250;
+		if (!'dps_active || !unitexists('dummy_gid) || getmapusers(.@m$) <= 0) break;
+
+		getunitdata 'dummy_gid, .@ud;
+		.@cur_hp = .@ud[UMOB_HP];
+		.@dmg = .@prev_hp - .@cur_hp;
+		if (.@dmg < 0) .@dmg = 0;
+
+		if (!.@started && .@dmg > 0) {
+			.@started = 1;
+			.@start_ms = gettimetick(0);
+			instance_announce 0, "DPS parse started!", bc_map, "0x00CCFF";
+		}
+
+		if (.@started) {
+			.@total_dmg += .@dmg;
+			.@win_dmg += .@dmg;
+			.@win_ticks++;
+			if (.@win_ticks >= 4) {
+				if (.@win_dmg > .@peak_dps)
+					.@peak_dps = .@win_dmg;
+				.@win_dmg = 0;
+				.@win_ticks = 0;
+			}
+
+			.@elapsed_ms = gettimetick(0) - .@start_ms;
+			if (.@cur_hp < 250000000) {
+				setunitdata 'dummy_gid, UMOB_HP, .@maxhp;
+				.@prev_hp = .@maxhp;
+			} else {
+				.@prev_hp = .@cur_hp;
+			}
+
+			if ('d_dur > 0 && .@elapsed_ms >= 'd_dur) {
+				break;
+			}
+
+			.@report_tick++;
+			if (.@report_tick >= 8) {
+				.@report_tick = 0;
+				.@avg = (.@elapsed_ms > 0) ? (.@total_dmg * 1000 / .@elapsed_ms) : 0;
+				instance_announce 0, "Live Damage: " + callfunc("F_InsertComma", .@total_dmg) + " | Avg DPS: " + callfunc("F_InsertComma", .@avg), bc_map, "0x99EEFF";
+			}
+		} else {
+			.@prev_hp = .@cur_hp;
+		}
+	}
+
+	if (.@started) {
+		.@elapsed_ms = gettimetick(0) - .@start_ms;
+		if (.@elapsed_ms < 1) .@elapsed_ms = 1;
+		if (.@win_ticks > 0) {
+			.@partial_dps = .@win_dmg * 4 / .@win_ticks;
+			if (.@partial_dps > .@peak_dps)
+				.@peak_dps = .@partial_dps;
+		}
+		.@avg_dps = .@total_dmg * 1000 / .@elapsed_ms;
+		.@summary$ = "DPS Result (" + callfunc("F_FormatEmpMs", .@elapsed_ms) + ") - Total: " + callfunc("F_InsertComma", .@total_dmg) + " | Avg DPS: " + callfunc("F_InsertComma", .@avg_dps) + " | Peak 1s DPS: " + callfunc("F_InsertComma", .@peak_dps);
+		instance_announce 0, .@summary$, bc_map, "0x00FF99";
+		if (isloggedin('dps_aid) && attachrid('dps_aid)) {
+			dispbottom "[DPS Tester] " + .@summary$;
+			detachrid;
+		}
+	}
+
+	'dps_active = 0;
+	killmonster .@m$, "All";
+	'dummy_gid = 0;
+	end;
+
+OnDummyDead:
+	'dps_active = 0;
+	'dummy_gid = 0;
+	end;
+
+OnStartEmpCountdown:
+	.@m$ = instance_mapname("guild_vs4");
+	'map$ = .@m$;
+	killmonster .@m$, "All";
+	.@tag$ = 'emp_woe ? "WoE -20% Mode" : "Normal Mode";
+
+	instance_announce 0, "Emperium Breaker Test (" + .@tag$ + ") starting in 3...", bc_map, "0xFFCC00";
+	sleep 1000;
+	if (!'emp_active) end;
+	instance_announce 0, "Emperium Breaker Test starting in 2...", bc_map, "0xFFCC00";
+	sleep 1000;
+	if (!'emp_active) end;
+	instance_announce 0, "Emperium Breaker Test starting in 1...", bc_map, "0xFFCC00";
+	sleep 1000;
+	if (!'emp_active) end;
+
+	'emp_gid = monster(.@m$, 50, 50, "Emperium", 1288, 1, instance_npcname(strnpcinfo(0)) + "::OnEmpDead");
+	if ('emp_gid <= 0) {
+		'emp_active = 0;
+		end;
+	}
+	setunitdata 'emp_gid, UMOB_MODE, (MD_KNOCKBACKIMMUNE | MD_STATUSIMMUNE | MD_SKILLIMMUNE);
+	if ('emp_woe)
+		setunitdata 'emp_gid, UMOB_DAMAGETAKEN, 80;
+
+	'emp_start_ms = gettimetick(0);
+	instance_announce 0, "GO! Break the Emperium!", bc_map, "0xFF4444";
+	end;
+
+OnEmpDead:
+	if (!'emp_active) end;
+	'emp_active = 0;
+	'emp_gid = 0;
+
+	.@elapsed = gettimetick(0) - 'emp_start_ms;
+	if (.@elapsed < 1) .@elapsed = 1;
+	.@dps = 68430 * 1000 / .@elapsed;
+	.@time$ = callfunc("F_FormatEmpMs", .@elapsed);
+	.@tag$ = 'emp_woe ? "WoE -20%" : "Normal";
+
+	percentheal 100, 100;
+	instance_announce 0, "Emperium Broken (" + .@tag$ + ") in " + .@time$ + " (" + callfunc("F_InsertComma", .@dps) + " DPS)!", bc_map, "0x00FF99";
+	dispbottom "[Emperium Test] Mode: " + .@tag$ + " | Time: " + .@time$ + " | Avg DPS: " + callfunc("F_InsertComma", .@dps);
+
+	callfunc "F_UpdateEmpRecord", 'emp_woe, 'emp_cname$, 'emp_cjob$, .@elapsed;
+	end;
+}
+
+function	script	F_FormatEmpMs	{
+	.@ms = getarg(0);
+	.@sec = .@ms / 1000;
+	.@rem = .@ms % 1000;
+	.@rem$ = "";
+	if (.@rem < 10) .@rem$ = "00" + .@rem;
+	else if (.@rem < 100) .@rem$ = "0" + .@rem;
+	else .@rem$ = "" + .@rem;
+	return .@sec + "." + .@rem$ + "s";
+}
+
+function	script	F_UpdateEmpRecord	{
+	.@woe = getarg(0);
+	.@name$ = getarg(1);
+	.@job$ = getarg(2);
+	.@ms = getarg(3);
+
+	if (.@woe) {
+		.@size = getarraysize($emp_woe_ms);
+		for (.@i = 0; .@i < .@size; .@i++) {
+			if ($emp_woe_name$[.@i] == .@name$) {
+				if (.@ms >= $emp_woe_ms[.@i]) return;
+				deletearray $emp_woe_ms[.@i], 1;
+				deletearray $emp_woe_name$[.@i], 1;
+				deletearray $emp_woe_job$[.@i], 1;
+				.@size--;
+				break;
+			}
+		}
+		.@pos = .@size;
+		for (.@i = 0; .@i < .@size; .@i++) {
+			if (.@ms < $emp_woe_ms[.@i]) {
+				.@pos = .@i;
+				break;
+			}
+		}
+		if (.@pos >= 10) return;
+		for (.@j = min(.@size, 9); .@j > .@pos; .@j--) {
+			$emp_woe_ms[.@j] = $emp_woe_ms[.@j - 1];
+			$emp_woe_name$[.@j] = $emp_woe_name$[.@j - 1];
+			$emp_woe_job$[.@j] = $emp_woe_job$[.@j - 1];
+		}
+		$emp_woe_ms[.@pos] = .@ms;
+		$emp_woe_name$[.@pos] = .@name$;
+		$emp_woe_job$[.@pos] = .@job$;
+	} else {
+		.@size = getarraysize($emp_norm_ms);
+		for (.@i = 0; .@i < .@size; .@i++) {
+			if ($emp_norm_name$[.@i] == .@name$) {
+				if (.@ms >= $emp_norm_ms[.@i]) return;
+				deletearray $emp_norm_ms[.@i], 1;
+				deletearray $emp_norm_name$[.@i], 1;
+				deletearray $emp_norm_job$[.@i], 1;
+				.@size--;
+				break;
+			}
+		}
+		.@pos = .@size;
+		for (.@i = 0; .@i < .@size; .@i++) {
+			if (.@ms < $emp_norm_ms[.@i]) {
+				.@pos = .@i;
+				break;
+			}
+		}
+		if (.@pos >= 10) return;
+		for (.@j = min(.@size, 9); .@j > .@pos; .@j--) {
+			$emp_norm_ms[.@j] = $emp_norm_ms[.@j - 1];
+			$emp_norm_name$[.@j] = $emp_norm_name$[.@j - 1];
+			$emp_norm_job$[.@j] = $emp_norm_job$[.@j - 1];
+		}
+		$emp_norm_ms[.@pos] = .@ms;
+		$emp_norm_name$[.@pos] = .@name$;
+		$emp_norm_job$[.@pos] = .@job$;
+	}
+	return;
+}
