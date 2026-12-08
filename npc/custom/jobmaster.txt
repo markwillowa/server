@@ -236,7 +236,7 @@ function	Job_Change	{
 	specialeffect2 EF_ANGEL2;
 	specialeffect2 EF_ELECTRIC;
 	if (.@previous_class != Class) {
-		if (.MaxLevel) {
+		if (.MaxLevel && .@to_cls != Job_Novice_High && .@to_cls != Job_Baby) {
 			BaseLevel = 999;
 			JobLevel = 999;
 			resetstatus;
