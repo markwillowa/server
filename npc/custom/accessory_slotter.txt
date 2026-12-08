@@ -1,0 +1,145 @@
+//===== rAthena Script =======================================
+//= Accessory Socket Adder NPC (PODs)
+//===== Description: =========================================
+//= Converts unslotted (0-slot) accessories in the player's
+//= inventory into their [1] slotted counterpart for 5 PODs
+//= at turbo_room,64,85,5.
+//============================================================
+
+turbo_room,64,85,5	script	Accessory Slotter	84,{
+	.@n$ = "[Accessory Slotter]";
+	.@pods = countitem(.pod_id);
+
+	disable_items;
+
+	mes .@n$;
+	mes "I can add a ^0055FF[1] Card Slot^000000 to eligible unslotted accessories in your ^0055FFinventory^000000.";
+	mes "Fee: ^FF3355" + .pod_cost + "x " + getitemname(.pod_id) + "^000000 (100% Success)";
+	mes "Your PODs: ^1A66FF" + callfunc("F_InsertComma", .@pods) + "^000000";
+	next;
+
+	switch (select(
+		"Slot an Accessory (from Inventory)",
+		"View Supported Accessories",
+		"How It Works",
+		"Cancel"
+	)) {
+	case 1:
+		getinventorylist;
+		.@menu$ = "";
+		.@cand_count = 0;
+
+		for (.@i = 0; .@i < @inventorylist_count; .@i++) {
+			if (@inventorylist_equip[.@i] != 0) continue;
+			if (!@inventorylist_identify[.@i]) continue;
+			if (@inventorylist_expire[.@i] != 0) continue;
+			if (@inventorylist_attribute[.@i] != 0) continue;
+
+			.@id = @inventorylist_id[.@i];
+			if (!(getiteminfo(.@id, ITEMINFO_LOCATIONS) & EQP_ACC_RL)) continue;
+			if (getiteminfo(.@id, ITEMINFO_SLOT) > 0) continue;
+
+			.@target = .slot_map[.@id];
+			.@cand_idx[.@cand_count] = @inventorylist_idx[.@i];
+			.@cand_id[.@cand_count] = .@id;
+			.@cand_target[.@cand_count] = .@target;
+			if (.@target > 0)
+				.@menu$ += "^008800" + getitemname(.@id) + " -> [1]^000000:";
+			else
+				.@menu$ += "^777777" + getitemname(.@id) + " (Cannot be slotted)^000000:";
+			.@cand_count++;
+		}
+
+		if (.@cand_count == 0) {
+			mes .@n$;
+			mes "You have no unequipped ^0055FF0-slot accessories^000000 in your inventory.";
+			mes "Please unequip the accessory first if you are wearing it.";
+			close;
+		}
+
+		.@menu$ += "^777777Cancel^000000";
+		.@sel = select(.@menu$) - 1;
+		if (.@sel < 0 || .@sel >= .@cand_count) close;
+
+		.@inv_idx = .@cand_idx[.@sel];
+		.@id = .@cand_id[.@sel];
+		.@target = .@cand_target[.@sel];
+
+		if (.@target <= 0) {
+			mes .@n$;
+			mes "^0055FF" + getitemname(.@id) + "^000000 does not have a [1] slotted version in the server database and cannot be slotted.";
+			close;
+		}
+
+		if (countitem(.pod_id) < .pod_cost) {
+			mes .@n$;
+			mes "You need ^FF3355" + .pod_cost + "x " + getitemname(.pod_id) + "^000000 to slot ^0055FF" + getitemname(.@id) + "^000000.";
+			close;
+		}
+
+		mes .@n$;
+		mes "Upgrade: ^0055FF" + getitemname(.@id) + " [0]^000000";
+		mes "Result: ^008800" + getitemname(.@target) + " [1]^000000";
+		mes "Fee: ^FF3355" + .pod_cost + "x " + getitemname(.pod_id) + "^000000";
+		mes "Success Rate: ^008800100%^000000";
+		next;
+
+		if (select("Confirm Slotting:Cancel") != 1) close;
+
+		if (countitem(.pod_id) < .pod_cost) {
+			mes .@n$;
+			mes "You do not have enough " + getitemname(.pod_id) + ".";
+			close;
+		}
+		if (!checkweight(.@target, 1)) {
+			mes .@n$;
+			mes "You are carrying too much weight to receive ^008800" + getitemname(.@target) + " [1]^000000.";
+			close;
+		}
+		if (!delitemidx(.@inv_idx, 1)) {
+			mes .@n$;
+			mes "Could not locate that accessory in your inventory. Please try again.";
+			close;
+		}
+
+		delitem .pod_id, .pod_cost;
+		getitem .@target, 1;
+		specialeffect2 EF_REFINEOK;
+
+		mes .@n$;
+		mes "Success! Your ^008800" + getitemname(.@target) + " [1]^000000 is ready.";
+		close;
+
+	case 2:
+		mes .@n$;
+		mes "^0055FFSupported [0] -> [1] Accessories:^000000";
+		for (.@i = 0; .@i < getarraysize(.list_src); .@i++)
+			mes " ~ " + getitemname(.list_src[.@i]) + " -> ^008800" + getitemname(.list_dst[.@i]) + " [1]^000000";
+		next;
+		mes .@n$;
+		mes "Already-slotted [1] accessories and items with no [1] version in the database cannot be slotted here.";
+		close;
+
+	case 3:
+		mes .@n$;
+		mes " ~ Unequip your ^0055FF0-slot accessory^000000 so it sits in your inventory.";
+		mes " ~ Items that already have a slot cannot be slotted again.";
+		mes " ~ Pay ^FF3355" + .pod_cost + "x " + getitemname(.pod_id) + "^000000 for a guaranteed ^008800[1] slotted^000000 upgrade.";
+		close;
+
+	default:
+		close;
+	}
+
+OnInit:
+	.pod_id = 7179;
+	.pod_cost = 5;
+
+	// Pre-Renewal 0-slot -> 1-slot Accessory pairs
+	setarray .list_src[0], 2601, 2602, 2603, 2604, 2605, 2608, 2609, 2619;
+	setarray .list_dst[0], 2621, 2622, 2623, 2624, 2625, 2626, 2715, 2671;
+
+	for (.@i = 0; .@i < getarraysize(.list_src); .@i++)
+		.slot_map[.list_src[.@i]] = .list_dst[.@i];
+	end;
+}
