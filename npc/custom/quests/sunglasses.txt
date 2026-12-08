@@ -17,7 +17,7 @@
 //= 1.8 Cleaning. [Euphy]
 //============================================================
 
-alberta,88,193,5	script	Sunglasses Trader	73,{
+turbo_room,76,97,5	script	Sunglasses Trader	73,{
 	mes "[Sunglasses Trader]";
 	if(SG_QUEST1 == 1) {
 		mes "There is nothing more I can tell you.";

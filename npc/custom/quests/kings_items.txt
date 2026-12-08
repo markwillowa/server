@@ -1,79 +1,78 @@
-//===== rAthena Script ======================================= 
-//= Event King Items
-//===== By: ================================================== 
-//= $ephiroth
-//===== Current Version: ===================================== 
-//= 1.1
-//===== Compatible With: ===================================== 
-//= rAthena Project
-//===== Description: ========================================= 
-//= Grand Circlet Quest combined with Excalibur Quest.
-//===== Additional Comments: =================================
-//= 2006/09/27: 1.0 Release and fully working. [$ephiroth]
-//= 1.1 Optimized. [Euphy]
+//===== rAthena Script =======================================
+//= King's Hat of the Sun God Quest
+//===== Description: =========================================
+//= Boss & monster hunting quest for Hat of the Sun God (5353).
 //============================================================
 
 turbo_room,73,97,5	script	King of Prontera	108,{
-	mes "[King of Prontera]";
-	mes "Hello, can you help me?";
-	next;
-	if(select("Sure, what can I do?:Sorry, I'm busy.")==2) {
-		mes "[King of Prontera]";
-		mes "Ok, that's fine, I'm sure someone else will help.";
-		close; }
-	mes "[King of Prontera]";
-	mes "Thank you. Well, my daughter next to me is a little rowdy...";
-	mes "If you get her these items I'm sure she'll calm down.";
-	mes "I'll give you my crown or my sword as a reward.";
-	next;
-	setarray .@Items1[0],5007,742,30,741,50,753,20,732,1,710,20,629,20;
-	setarray .@Items2[0],1137,2254,1,2282,1,714,1;
-	switch(select("What do you need?:I have the items!:Forget it.")) {
-		case 1:
-			for(set .@i,1; .@i<3; set .@i,.@i+1) {
-				mes "[King of Prontera]";
-				mes "If you could get me:";
-				for(set .@j,1; .@j<getarraysize(getd(".@Items"+.@i)); set .@j,.@j+2)
-					mes " ~ ^0055FF"+getd(".@Items"+.@i+"["+(.@j+1)+"]")+"^000000x "+getitemname(getd(".@Items"+.@i+"["+.@j+"]"));
-				mes "I'll give my "+((.@i == 2 )?"sword.":"crown.");
-				if (.@i==2) close;
-				next; }
-		case 2:
-			mes "[King of Prontera]";
-			mes "What item do you want?";
-			next;
-			set .@i, select("Crown:Sword");
-			for(set .@j,1; .@j<getarraysize(getd(".@Items"+.@i)); set .@j,.@j+2)
-				if (countitem(getd(".@Items"+.@i+"["+.@j+"]")) < getd(".@Items"+.@i+"["+(.@j+1)+"]")) set .@nr,1;
-			mes "[King of Prontera]";
-			if (.@nr) { 
-				mes "You're missing something.";
-				mes "Come back after you get ALL the items.";
-				close; }
-			for(set .@j,1; .@j<getarraysize(getd(".@Items"+.@i)); set .@j,.@j+2)
-				delitem getd(".@Items"+.@i+"["+.@j+"]"), getd(".@Items"+.@i+"["+(.@j+1)+"]");
-			getitem getd(".@Items"+.@i+"[0]"),1;
-			mes "THANK YOU SOO MUCH!!";
-			mes "This will surely calm her down.";
-			mes "As promised, here is my "+((.@i==1)?"crown.":"sword.");
-			close;
-		case 3:
-			mes "[King of Prontera]";
-			mes "Ok, that's fine, I'm sure someone else will help.";
-			close;
-	}
-}
+	setarray .@boss_id[0], 7113, 7211, 7169, 7070, 1020, 7799, 1009, 1029, 7327, 7094, 7023, 7444;
+	setarray .@boss_qty[0],    2,    2,    2,    2,    2,    2,    1,    2,    2,    1,    1,    2;
+	setarray .@boss_mob[0], 1157, 1511, 1418, 1312, 1630, 1917, 1038, 1115, 1623, 1685, 1768, 1885;
 
-prt_castle,84,170,4	script	King's Daughter	62,{
-	mes "[King's Daughter]";
-	mes "Hmph, I hate my dad right now!!";
+	setarray .@norm_id[0],   901,  936,  954,  956,  944,  959,  963, 7033, 1042, 1027, 1057, 1032, 1031, 1024;
+	setarray .@norm_qty[0],  160,  120,  108,  145,  100,  190,  150,  175,  130,  140,  185,  115,  165,  195;
+	setarray .@norm_mob[0], 1026, 1029, 1037, 1045, 1061, 1064, 1069, 1077, 1099, 1103, 1114, 1118, 1139, 1144;
+
+	.@reward = 5353; // Hat of the Sun God
+	.@zeny_req = 500000000;
+	.@n$ = "[King of Prontera]";
+
+	mes .@n$;
+	mes "Welcome, brave adventurer! I can commission the royal ^0055FF" + getitemname(.@reward) + "^000000 for you.";
+	mes "However, you must hunt the rarest bosses and monsters across the realm to gather its materials.";
 	next;
-	if(select("Why?:Whatever...")==2) {
-		mes "[King's Daughter]";
-		mes "FINE THEN! Hmph!!";
-		close; }
-	mes "[King's Daughter]";
-	mes "Well, he won't give me what I want!!";
-	mes "He's the King of Prontera. He should be able to get me ANYTHING!!!";
-	close;
+	switch (select("What do you need?:Craft " + getitemname(.@reward) + ":Forget it.")) {
+	case 1:
+		mes .@n$;
+		mes "^FF3355Boss Drops (Hunt):^000000";
+		for (.@i = 0; .@i < getarraysize(.@boss_id); .@i++)
+			mes " ~ " + .@boss_qty[.@i] + "x ^0055FF" + getitemname(.@boss_id[.@i]) + "^000000 (" + getmonsterinfo(.@boss_mob[.@i], MOB_NAME) + ") [" + countitem(.@boss_id[.@i]) + "/" + .@boss_qty[.@i] + "]";
+		next;
+		mes .@n$;
+		mes "^FF3355Normal Monster Drops (Hunt):^000000";
+		for (.@i = 0; .@i < getarraysize(.@norm_id); .@i++)
+			mes " ~ " + .@norm_qty[.@i] + "x ^0055FF" + getitemname(.@norm_id[.@i]) + "^000000 (" + getmonsterinfo(.@norm_mob[.@i], MOB_NAME) + ") [" + countitem(.@norm_id[.@i]) + "/" + .@norm_qty[.@i] + "]";
+		next;
+		mes .@n$;
+		mes "^FF3355Royal Crafting Fee:^000000";
+		mes " ~ ^0055FF" + callfunc("F_InsertComma", .@zeny_req) + " Zeny^000000";
+		close;
+	case 2:
+		.@missing = 0;
+		for (.@i = 0; .@i < getarraysize(.@boss_id); .@i++) {
+			if (countitem(.@boss_id[.@i]) < .@boss_qty[.@i]) {
+				.@missing = 1;
+				break;
+			}
+		}
+		if (!.@missing) {
+			for (.@i = 0; .@i < getarraysize(.@norm_id); .@i++) {
+				if (countitem(.@norm_id[.@i]) < .@norm_qty[.@i]) {
+					.@missing = 1;
+					break;
+				}
+			}
+		}
+		mes .@n$;
+		if (.@missing || Zeny < .@zeny_req) {
+			mes "You are missing some required materials or the ^0055FF" + callfunc("F_InsertComma", .@zeny_req) + " Zeny^000000 fee.";
+			close;
+		}
+		if (!checkweight(.@reward, 1)) {
+			mes "You are carrying too much weight to receive ^0055FF" + getitemname(.@reward) + "^000000.";
+			close;
+		}
+		for (.@i = 0; .@i < getarraysize(.@boss_id); .@i++)
+			delitem .@boss_id[.@i], .@boss_qty[.@i];
+		for (.@i = 0; .@i < getarraysize(.@norm_id); .@i++)
+			delitem .@norm_id[.@i], .@norm_qty[.@i];
+		Zeny -= .@zeny_req;
+		getitem .@reward, 1;
+		mes "Magnificent! Wear your ^0055FF" + getitemname(.@reward) + "^000000 with pride!";
+		close;
+	case 3:
+		mes .@n$;
+		mes "Ok, that's fine. Return anytime if you change your mind.";
+		close;
+	}
 }

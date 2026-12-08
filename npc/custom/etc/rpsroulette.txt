@@ -14,6 +14,11 @@
 //============================================================
 
 turbo_room,79,97,5	script	Crazy Boris	85,{
+	if (rps_alice_doll) {
+		mes "You've already won my grand prize, the ^0055FF" + getitemname(5137) + "^000000!";
+		mes "I'm not letting you clean me out again. Beat it!";
+		close;
+	}
 	set .@counter,1;
 	mes "Hey you! Up for Rock Scissors Roulette?";
 	next;
@@ -115,13 +120,17 @@ KILL:
 		case 6: setarray .@reward[0],  1,616; break;	// 1x Old Card Album
 		case 7: setarray .@reward[0], 10,604; break;	// 10x Dead Branch
 		case 8: setarray .@reward[0],  3,969; break;	// 3x Gold
-		case 10: setarray .@reward[0],1,5137; break;	// 20x Blue Potion
+		case 10: setarray .@reward[0],1,5137; break;	// 1x Alice Doll [1]
 		case 2:
 		case 9:
 			setarray .@reward[0], 10,985;
 	}
 	mes .@reward[0] +"x "+ getitemname( .@reward[1] ) +"!";
 	getitem .@reward[1], .@reward[0];
+	if (.@reward[1] == 5137) {
+		rps_alice_doll = 1;
+		announce strcharinfo(0) + " has won the Grand Prize: " + getitemname(5137) + " from Crazy Boris' Rock Scissors Roulette!", bc_all;
+	}
 	close;
 
 LEAVE:
