@@ -6,7 +6,6 @@
 //============================================================
 
 turbo_room,64,94,5	script	Headgear Quest Maker	72,{
-	function Load_Recipe;
 	.@n$ = "[Headgear Quest Maker]";
 
 	mes .@n$;
@@ -27,7 +26,7 @@ turbo_room,64,94,5	script	Headgear Quest Maker	72,{
 
 	.@reward = .hg_id[.@sel];
 	.@zeny_req = .hg_zeny[.@sel];
-	Load_Recipe(.@sel, .@req_id, .@req_qty, .@req_mob);
+	callsub L_LoadRecipe;
 
 	mes .@n$;
 	mes "Selected: ^0055FF" + getitemname(.@reward) + "^000000";
@@ -71,110 +70,108 @@ turbo_room,64,94,5	script	Headgear Quest Maker	72,{
 		close;
 	}
 
-function	Load_Recipe	{
-	// getarg(0)=index, getarg(1)=.@req_id, getarg(2)=.@req_qty, getarg(3)=.@req_mob
-	deletearray getarg(1);
-	deletearray getarg(2);
-	deletearray getarg(3);
-	switch (getarg(0)) {
+L_LoadRecipe:
+	deletearray .@req_id[0], getarraysize(.@req_id);
+	deletearray .@req_qty[0], getarraysize(.@req_qty);
+	deletearray .@req_mob[0], getarraysize(.@req_mob);
+	switch (.@sel) {
 	case 0: // 5312 Ayothaya King's Hat [1]
-		setarray getarg(1), 7113, 7169,  920,  926,  935,  938;
-		setarray getarg(2),    3,    3,  140,  160,  180,  120;
-		setarray getarg(3), 1157, 1418, 1013, 1025, 1011, 1031;
+		setarray .@req_id[0],  7113, 7169,  920,  926,  935,  938;
+		setarray .@req_qty[0],    3,    3,  140,  160,  180,  120;
+		setarray .@req_mob[0], 1157, 1418, 1013, 1025, 1011, 1031;
 		return;
 	case 1: // 5137 Alice Doll [1]
-		setarray getarg(1),  751, 1020, 7510, 7566,  905,  928,  945,  942;
-		setarray getarg(2),    3,    4,    3,    3,  150,  175,  130,  190;
-		setarray getarg(3), 1038, 1630, 1751, 1768, 1020, 1054, 1056, 1057;
+		setarray .@req_id[0],   751, 1020, 7510, 7566,  905,  928,  945,  942;
+		setarray .@req_qty[0],    3,    4,    3,    3,  150,  175,  130,  190;
+		setarray .@req_mob[0], 1038, 1630, 1751, 1768, 1020, 1054, 1056, 1057;
 		return;
 	case 2: // 5211 Dress Hat [1]
-		setarray getarg(1), 1020, 7510,  908,  940,  948,  960;
-		setarray getarg(2),    3,    3,  150,  180,  125,  165;
-		setarray getarg(3), 1630, 1751, 1034, 1052, 1060, 1066;
+		setarray .@req_id[0],  1020, 7510,  908,  940,  948,  960;
+		setarray .@req_qty[0],    3,    3,  150,  180,  125,  165;
+		setarray .@req_mob[0], 1630, 1751, 1034, 1052, 1060, 1066;
 		return;
 	case 3: // 5325 Robo Eye [0]
-		setarray getarg(1), 7093, 7095, 7327,  943,  953, 1095,  961;
-		setarray getarg(2),    4,    4,    4,  150,  180,  140,  120;
-		setarray getarg(3), 1623, 1685, 1623, 1035, 1040, 1193, 1067;
+		setarray .@req_id[0],  7093, 7095, 7327,  943,  953, 1095,  961;
+		setarray .@req_qty[0],    4,    4,    4,  150,  180,  140,  120;
+		setarray .@req_mob[0], 1623, 1685, 1623, 1035, 1040, 1193, 1067;
 		return;
 	case 4: // 5254 Deviling Hat [1]
-		setarray getarg(1),  923, 7005, 7566, 7799, 1038,  958,  957,  939;
-		setarray getarg(2),    5,    5,    4,    4,  160,  180,  140,  190;
-		setarray getarg(3), 1039, 1272, 1768, 1917, 1109, 1036, 1015, 1004;
+		setarray .@req_id[0],   923, 7005, 7566, 7799, 1038,  958,  957,  939;
+		setarray .@req_qty[0],    5,    5,    4,    4,  160,  180,  140,  190;
+		setarray .@req_mob[0], 1039, 1272, 1768, 1917, 1109, 1036, 1015, 1004;
 		return;
 	case 5: // 5297 Soul Wing [1]
-		setarray getarg(1), 7510,  996, 7036,  751,  924,  916,  907,  944;
-		setarray getarg(2),    4,    5,    4,    3,  170,  190,  150,  130;
-		setarray getarg(3), 1751, 1059, 1252, 1038, 1018, 1049, 1033, 1061;
+		setarray .@req_id[0],  7510,  996, 7036,  751,  924,  916,  907,  944;
+		setarray .@req_qty[0],    4,    5,    4,    3,  170,  190,  150,  130;
+		setarray .@req_mob[0], 1751, 1059, 1252, 1038, 1018, 1049, 1033, 1061;
 		return;
 	case 6: // 5298 Dokebi's Wig [1]
-		setarray getarg(1),  968,  923, 1021, 1061,  901,  929;
-		setarray getarg(2),    3,    3,  180,  140,  160,  120;
-		setarray getarg(3), 1087, 1039, 1110, 1102, 1026, 1032;
+		setarray .@req_id[0],   968,  923, 1021, 1061,  901,  929;
+		setarray .@req_qty[0],    3,    3,  180,  140,  160,  120;
+		setarray .@req_mob[0], 1087, 1039, 1110, 1102, 1026, 1032;
 		return;
 	case 7: // 5286 Pecopeco Hairband [0]
-		setarray getarg(1), 1022,  996, 7101,  916,  917,  945;
-		setarray getarg(2),    3,    3,  160,  190,  150,  120;
-		setarray getarg(3), 1150, 1059, 1369, 1049, 1009, 1056;
+		setarray .@req_id[0],  1022,  996, 7101,  916,  917,  945;
+		setarray .@req_qty[0],    3,    3,  160,  190,  150,  120;
+		setarray .@req_mob[0], 1150, 1059, 1369, 1049, 1009, 1056;
 		return;
 	case 8: // 5359 Ship Captain Hat [1]
-		setarray getarg(1), 7070,  967,  950,  951,  956,  962;
-		setarray getarg(2),    3,    4,  170,  140,  160,  125;
-		setarray getarg(3), 1312, 1312, 1044, 1065, 1045, 1068;
+		setarray .@req_id[0],  7070,  967,  950,  951,  956,  962;
+		setarray .@req_qty[0],    3,    4,  170,  140,  160,  125;
+		setarray .@req_mob[0], 1312, 1312, 1044, 1065, 1045, 1068;
 		return;
 	case 9: // 5340 Defolty Doll Hat [1]
-		setarray getarg(1),  751, 7510,  914,  905,  935,  960;
-		setarray getarg(2),    2,    2,  140,  120,  150,  110;
-		setarray getarg(3), 1038, 1751, 1007, 1020, 1011, 1066;
+		setarray .@req_id[0],   751, 7510,  914,  905,  935,  960;
+		setarray .@req_qty[0],    2,    2,  140,  120,  150,  110;
+		setarray .@req_mob[0], 1038, 1751, 1007, 1020, 1011, 1066;
 		return;
 	case 10: // 5341 Glaris Doll Hat [1]
-		setarray getarg(1), 1020, 7113,  918,  921,  952,  954;
-		setarray getarg(2),    2,    2,  150,  135,  160,  115;
-		setarray getarg(3), 1630, 1157, 1012, 1014, 1055, 1037;
+		setarray .@req_id[0],  1020, 7113,  918,  921,  952,  954;
+		setarray .@req_qty[0],    2,    2,  150,  135,  160,  115;
+		setarray .@req_mob[0], 1630, 1157, 1012, 1014, 1055, 1037;
 		return;
 	case 11: // 5342 Sorin Doll Hat [1]
-		setarray getarg(1), 1022, 7211,  906,  926,  936,  942;
-		setarray getarg(2),    2,    2,  145,  130,  160,  120;
-		setarray getarg(3), 1150, 1511, 1024, 1025, 1029, 1057;
+		setarray .@req_id[0],  1022, 7211,  906,  926,  936,  942;
+		setarray .@req_qty[0],    2,    2,  145,  130,  160,  120;
+		setarray .@req_mob[0], 1150, 1511, 1024, 1025, 1029, 1057;
 		return;
 	case 12: // 5343 Telling Doll Hat [1]
-		setarray getarg(1), 7036, 7563,  915,  913,  932,  959;
-		setarray getarg(2),    2,    2,  140,  155,  125,  115;
-		setarray getarg(3), 1252, 1785, 1008, 1005, 1016, 1064;
+		setarray .@req_id[0],  7036, 7563,  915,  913,  932,  959;
+		setarray .@req_qty[0],    2,    2,  140,  155,  125,  115;
+		setarray .@req_mob[0], 1252, 1785, 1008, 1005, 1016, 1064;
 		return;
 	case 13: // 5344 Bennit Doll Hat [1]
-		setarray getarg(1), 7169, 7093,  940,  928,  948,  963;
-		setarray getarg(2),    2,    2,  165,  135,  145,  120;
-		setarray getarg(3), 1418, 1623, 1052, 1054, 1060, 1069;
+		setarray .@req_id[0],  7169, 7093,  940,  928,  948,  963;
+		setarray .@req_qty[0],    2,    2,  165,  135,  145,  120;
+		setarray .@req_mob[0], 1418, 1623, 1052, 1054, 1060, 1069;
 		return;
 	case 14: // 5345 W Doll Hat [1]
-		setarray getarg(1), 7067, 7444,  930,  939,  705,  961;
-		setarray getarg(2),    2,    2,  150,  175,  130,  115;
-		setarray getarg(3), 1583, 1885, 1041, 1004, 1063, 1067;
+		setarray .@req_id[0],  7067, 7444,  930,  939,  705,  961;
+		setarray .@req_qty[0],    2,    2,  150,  175,  130,  115;
+		setarray .@req_mob[0], 1583, 1885, 1041, 1004, 1063, 1067;
 		return;
 	case 15: // 5374 Gigantic Majestic Goat [0]
-		setarray getarg(1),  923,  968, 7005, 7563, 1030,  931, 1038, 1045,  947;
-		setarray getarg(2),    6,    6,    5,    5,    4,  180,  160,  140,  200;
-		setarray getarg(3), 1039, 1087, 1272, 1785, 1115, 1023, 1109, 1098, 1128;
+		setarray .@req_id[0],   923,  968, 7005, 7563, 1030,  931, 1038, 1045,  947;
+		setarray .@req_qty[0],    6,    6,    5,    5,    4,  180,  160,  140,  200;
+		setarray .@req_mob[0], 1039, 1087, 1272, 1785, 1115, 1023, 1109, 1098, 1128;
 		return;
 	case 16: // 5383 Hunter's Cap [1]
-		setarray getarg(1), 1030, 7563,  920,  917, 7030,  948;
-		setarray getarg(2),    3,    3,  160,  150,  180,  130;
-		setarray getarg(3), 1115, 1785, 1013, 1009, 1106, 1060;
+		setarray .@req_id[0],  1030, 7563,  920,  917, 7030,  948;
+		setarray .@req_qty[0],    3,    3,  160,  150,  180,  130;
+		setarray .@req_mob[0], 1115, 1785, 1013, 1009, 1106, 1060;
 		return;
 	case 17: // 5384 Twin Pompom By JB [1]
-		setarray getarg(1), 7036,  995, 7510, 7561,  914,  907,  942;
-		setarray getarg(2),    4,    4,    3,  160,  180,  140,  150;
-		setarray getarg(3), 1252, 1251, 1751, 1775, 1007, 1033, 1057;
+		setarray .@req_id[0],  7036,  995, 7510, 7561,  914,  907,  942;
+		setarray .@req_qty[0],    4,    4,    3,  160,  180,  140,  150;
+		setarray .@req_mob[0], 1252, 1251, 1751, 1775, 1007, 1033, 1057;
 		return;
 	case 18: // 5393 Love Valentine's Hat [0]
-		setarray getarg(1), 1008, 7510,  705,  924,  950, 1032;
-		setarray getarg(2),    3,    3,  150,  175,  140,  125;
-		setarray getarg(3), 1159, 1751, 1063, 1018, 1044, 1118;
+		setarray .@req_id[0],  1008, 7510,  705,  924,  950, 1032;
+		setarray .@req_qty[0],    3,    3,  150,  175,  140,  125;
+		setarray .@req_mob[0], 1159, 1751, 1063, 1018, 1044, 1118;
 		return;
 	}
 	return;
-}
 
 OnInit:
 	setarray .hg_id[0],

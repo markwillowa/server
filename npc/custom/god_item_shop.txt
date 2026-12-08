@@ -1,0 +1,73 @@
+//===== rAthena Script =======================================
+//= God Item Seller (Proof of Donation)
+//===== Description: =========================================
+//= Sells Pre-Renewal God Items for Proof of Donation (7179)
+//= scaled from 15 to 50 PODs based on item stats.
+//============================================================
+
+turbo_room,64,91,5	script	God Item Seller	811,{
+	.@pods = countitem(.pod_id);
+	mes .npc_name$;
+	mes "I offer the legendary ^0055FFGod Items^000000 in exchange for ^FF3355" + .pod_name$ + "^000000.";
+	mes "Your " + .pod_name$ + ": ^1A66FF" + callfunc("F_InsertComma", .@pods) + "^000000";
+	next;
+
+	.@menu$ = "";
+	for (.@i = 0; .@i < .item_count; .@i++)
+		.@menu$ += " ~ ^0055FF" + getitemname(.item_id[.@i]) + "^000000 (^FF3355" + .item_cost[.@i] + " PODs^000000):";
+	.@menu$ += " ~ ^777777Cancel^000000";
+
+	.@sel = select(.@menu$) - 1;
+	if (.@sel < 0 || .@sel >= .item_count) {
+		mes .npc_name$;
+		mes "Return whenever you wish to claim divine power.";
+		close;
+	}
+
+	.@id = .item_id[.@sel];
+	.@cost = .item_cost[.@sel];
+
+	mes .npc_name$;
+	mes "Item: ^0055FF" + getitemname(.@id) + "^000000";
+	mes "Stats: ^555555" + .item_desc$[.@sel] + "^000000";
+	mes "Price: ^FF3355" + .@cost + "x " + .pod_name$ + "^000000 (Owned: ^1A66FF" + .@pods + "^000000)";
+	next;
+
+	if (select(" ~ Buy ^0055FF" + getitemname(.@id) + "^000000: ~ ^777777Cancel^000000") == 2) {
+		mes .npc_name$;
+		mes "Maybe next time.";
+		close;
+	}
+
+	mes .npc_name$;
+	if (countitem(.pod_id) < .@cost) {
+		mes "You don't have enough ^FF3355" + .pod_name$ + "^000000. You need ^FF3355" + .@cost + "^000000.";
+		close;
+	}
+	if (!checkweight(.@id, 1)) {
+		mes "You are carrying too much weight to hold ^0055FF" + getitemname(.@id) + "^000000.";
+		close;
+	}
+
+	delitem .pod_id, .@cost;
+	getitem .@id, 1;
+	mes "May the gods guide your battles! Enjoy your ^0055FF" + getitemname(.@id) + "^000000.";
+	close;
+
+OnInit:
+	.npc_name$ = "[God Item Seller]";
+	.pod_id = 7179; // Proof of Donation
+	.pod_name$ = getitemname(.pod_id);
+
+	setarray .item_id[0],   1530, 2630, 2410, 2629, 2541, 2383;
+	setarray .item_cost[0],   15,   25,   35,   40,   45,   50;
+	setarray .item_desc$[0],
+		"DEX +40, STR +15, ASPD +10%, Wind Element, Unbreakable",
+		"STR/AGI/VIT/INT +6, LUK +10, MDEF +5",
+		"MDEF +10, MaxHP/MaxSP +20%, SP Recov +15%, Move Speed +25%",
+		"STR +40, MDEF +7",
+		"MDEF +5, FLEE +30, 30% Weapon Elem Resist, Teleport Lv1, Unbreakable",
+		"MDEF +10, MaxHP +20*BaseLv, MaxSP +5*BaseLv, ATK/MATK +10%, No Knockback, Unbreakable";
+	.item_count = getarraysize(.item_id);
+	end;
+}
