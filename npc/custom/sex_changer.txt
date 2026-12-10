@@ -1,0 +1,46 @@
+//===== rAthena Script =======================================
+//= Sex Changer NPC
+//===== Description: =========================================
+//= Changes the current character's gender in turbo_room for
+//= 1,000,000 Zeny.
+//============================================================
+
+turbo_room,122,120,4	script	Sex Changer	91,{
+	.@target$ = (Sex == SEX_MALE) ? "Female" : "Male";
+	.@current$ = (Sex == SEX_MALE) ? "Male" : "Female";
+
+	mes .npc_name$;
+	mes "I can permanently change your character's gender.";
+	mes "Current Gender: ^1A66FF" + .@current$ + "^000000 -> ^00A000" + .@target$ + "^000000";
+	mes "Service Fee: ^FF3355" + callfunc("F_InsertComma", .cost) + "z^000000";
+	mes "Your Zeny: ^1A66FF" + callfunc("F_InsertComma", Zeny) + "z^000000";
+	next;
+
+	mes .npc_name$;
+	mes "Please note before proceeding:";
+	mes "- All equipped items will be unequipped.";
+	mes "- Bard/Clown/Dancer/Gypsy skills will be reset.";
+	mes "- You will be disconnected to apply the change.";
+	next;
+
+	if (select(" ~ Change to ^00A000" + .@target$ + "^000000 (^FF3355" + callfunc("F_InsertComma", .cost) + "z^000000): ~ ^777777Cancel^000000") == 2) {
+		mes .npc_name$;
+		mes "Come back anytime.";
+		close;
+	}
+
+	if (Zeny < .cost) {
+		mes .npc_name$;
+		mes "Sorry, you need ^FF3355" + callfunc("F_InsertComma", .cost) + "z^000000 to change your gender.";
+		close;
+	}
+
+	Zeny -= .cost;
+	changecharsex;
+	end;
+
+OnInit:
+	.npc_name$ = "[Sex Changer]";
+	.cost = 1000000;
+	end;
+}

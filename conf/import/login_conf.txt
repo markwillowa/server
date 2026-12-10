@@ -1,3 +1,6 @@
+// Can you use _M/_F to make new accounts on the server?
+new_account: no
+
 // To log the login server?
 // NOTE: The login server needs the login logs to enable dynamic pass failure bans.
 log_login: no
