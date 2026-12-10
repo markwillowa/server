@@ -25689,10 +25689,10 @@ static int32 clif_parse(int32 fd)
 				ShowInfo("Character '" CL_WHITE "%s" CL_RESET "' logged off (using @autotrade).\n", sd->status.name);
 			} else
 			if (autoai_on_disconnect(*sd)) {
-				// Keep the character playing on its own (@aistart)
+				// Keep the character playing on its own (Auto AI)
 				session[fd]->session_data = nullptr;
 				sd->fd = 0;
-				ShowInfo("Character '" CL_WHITE "%s" CL_RESET "' logged off (using @aistart).\n", sd->status.name);
+				ShowInfo("Character '" CL_WHITE "%s" CL_RESET "' logged off (Auto AI keeps playing).\n", sd->status.name);
 			} else
 			if (sd->state.active) {
 				// Player logout display [Valaris]

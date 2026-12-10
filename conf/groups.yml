@@ -207,7 +207,6 @@ Body:
       cartlist: true
       itemlist: true
       stats: true
-      aistopall: true
     LogCommands: true
     Permissions:
       join_chat: true

@@ -1,58 +1,358 @@
 //===== rAthena Script =======================================
-//= Auto AI menu (@aistart)
+//= AI Control panel
 //===== Description: =========================================
-//= Opened by @aistart with no arguments. The player picks
-//= what the AI should do, whether it keeps playing after
-//= logout, how often it rests at the save point (AI_RETURN,
-//= same as @aireturn), and where: the current map, any field or dungeon
-//= (same list and landing spots as the Warper), or a PvP map.
-//= Then the player is warped there and the AI starts.
-//= Stop it with @aistop.
+//= Opened with the "AI Control" item (id 990001, never used up,
+//= cannot be dropped or traded). Every character gets one at
+//= login if it has none; put it on the hotkey bar (F1-F9) to
+//= open the panel with one key.
+//=
+//= From the panel the player:
+//=  - starts the AI (what to do, what happens at logout, where)
+//=    or stops it;
+//=  - picks the skills it uses from the skills they have learned;
+//=  - picks buff items from their inventory, used again when the
+//=    effect ends or every N minutes;
+//=  - picks HP/SP potions from their inventory and when to drink;
+//=  - sets how often it goes back to the save point to rest.
+//= Settings can be changed while the AI runs.
 //=
 //= Field/dungeon lists were generated from npc/custom/warper.txt
 //= (Renewal; Pre-RE-only maps left out). Maps this server does not
 //= load are hidden automatically.
-//= Script commands used: aistart "<mode>",<keep>; aimode().
+//= Script commands used: aistart, aistop, aimode, aiskilladd,
+//= aiskilldel, aiskillclear, aiskillname, aibuffitemadd,
+//= aibuffitemdel, aibuffitemclear, aipotion, aireturn.
 //============================================================
 
 -	script	AI_Menu	-1,{
 	end;
 
+OnPCLoginEvent:
+	if (countitem(.item) == 0 && checkweight(.item, 1))
+		getitem .item, 1;
+	end;
+
 OnAIMenu:
-	if (aimode() != "none") {
-		dispbottom "Your AI is already running (" + aimode() + "). Use @aistop first.";
-		end;
+	while (1) {
+		.@mode$ = aimode();
+		.@nskills = callsub(L_SkillCount);
+		.@nbuffs = callsub(L_BuffCount);
+		mes "[AI Control]";
+		if (.@mode$ == "none")
+			mes "Status: ^AA0000stopped^000000";
+		else
+			mes "Status: ^00AA00running (" + .@mode$ + ")^000000";
+		mes "Skills: " + .@nskills + " / Buff items: " + .@nbuffs;
+		mes "HP: " + callsub(L_PotionText, AI_HPPOT, AI_HPPCT, 50);
+		mes "SP: " + callsub(L_PotionText, AI_SPPOT, AI_SPPCT, 20);
+		mes "Rest at save point: " + (AI_RETURN ? "every " + AI_RETURN + " min" : "never");
+		.@c = select(((.@mode$ == "none") ? "^0000FFStart AI^000000" : "^FF0000Stop AI^000000")
+			+ ":Skills:Buff items:Potions:Rest at save point:Close");
+		switch (.@c) {
+		case 1:
+			if (.@mode$ == "none") {
+				clear;
+				callsub L_Start; // ends the script when the AI starts
+			} else {
+				aistop;
+			}
+			break;
+		case 2: clear; callsub L_Skills; break;
+		case 3: clear; callsub L_Buffs; break;
+		case 4: clear; callsub L_Potions; break;
+		case 5: clear; callsub L_Return; break;
+		default: close;
+		}
+		clear;
 	}
-	mes "[Auto AI]";
+	end;
+
+// ---------------------------------------------------------------------------
+// Skills: chosen from the skills the character has learned
+L_SkillCount:
+	if (AI_SKILLS$ == "")
+		return 0;
+	explode(.@s$, AI_SKILLS$, ",");
+	return getarraysize(.@s$);
+
+L_Skills:
+	while (1) {
+		deletearray .@ids;
+		deletearray .@lvs;
+		.@n = 0;
+		if (AI_SKILLS$ != "") {
+			explode(.@s$, AI_SKILLS$, ",");
+			for (.@i = 0; .@i < getarraysize(.@s$); .@i++) {
+				explode(.@p$, .@s$[.@i], ":");
+				.@ids[.@n] = atoi(.@p$[0]);
+				.@lvs[.@n] = atoi(.@p$[1]);
+				.@n++;
+			}
+		}
+		mes "[AI Control - Skills]";
+		if (.@n == 0)
+			mes "No skills: the AI uses normal attacks.";
+		else {
+			mes "Used in this order (buffs are kept up):";
+			for (.@i = 0; .@i < .@n; .@i++)
+				mes (.@i + 1) + ". " + aiskillname(.@ids[.@i]) + " Lv " + .@lvs[.@i];
+		}
+		switch (select("Add a skill:Remove a skill:Remove all:Back")) {
+		case 1:
+			getskilllist;
+			.@menu$ = "";
+			.@m = 0;
+			deletearray .@pick;
+			for (.@i = 0; .@i < @skilllist_count; .@i++) {
+				.@id = @skilllist_id[.@i];
+				.@name$ = aiskillname(.@id);
+				if (.@name$ == "")
+					continue;
+				for (.@j = 0; .@j < .@n; .@j++)
+					if (.@ids[.@j] == .@id)
+						break;
+				if (.@j < .@n)
+					continue;
+				.@pick[.@m] = .@id;
+				.@menu$ += .@name$ + " (Lv " + @skilllist_lv[.@i] + "):";
+				.@m++;
+			}
+			clear;
+			mes "[AI Control - Skills]";
+			if (.@m == 0) {
+				mes "You have no other skills the AI can use.";
+				next;
+				break;
+			}
+			mes "Which skill?";
+			.@s = select(.@menu$ + "Cancel") - 1;
+			if (.@s == .@m)
+				break;
+			.@id = .@pick[.@s];
+			.@max = getskilllv(.@id);
+			.@menu$ = "";
+			for (.@l = .@max; .@l >= 1; .@l--)
+				.@menu$ += "Level " + .@l + ":";
+			clear;
+			mes "[AI Control - Skills]";
+			mes aiskillname(.@id) + ": which level?";
+			.@l = select(.@menu$ + "Cancel");
+			if (.@l > .@max)
+				break;
+			aiskilladd .@id, .@max - .@l + 1;
+			break;
+		case 2:
+			if (.@n == 0)
+				break;
+			.@menu$ = "";
+			for (.@i = 0; .@i < .@n; .@i++)
+				.@menu$ += aiskillname(.@ids[.@i]) + ":";
+			clear;
+			mes "[AI Control - Skills]";
+			mes "Remove which skill?";
+			.@s = select(.@menu$ + "Cancel") - 1;
+			if (.@s < .@n)
+				aiskilldel .@ids[.@s];
+			break;
+		case 3:
+			aiskillclear;
+			break;
+		default:
+			return;
+		}
+		clear;
+	}
+	return;
+
+// ---------------------------------------------------------------------------
+// Buff items: chosen from the usable items in the inventory
+L_BuffCount:
+	if (AI_BUFFITEMS$ == "")
+		return 0;
+	explode(.@s$, AI_BUFFITEMS$, ",");
+	return getarraysize(.@s$);
+
+L_Buffs:
+	while (1) {
+		deletearray .@ids;
+		deletearray .@mins;
+		.@n = 0;
+		if (AI_BUFFITEMS$ != "") {
+			explode(.@s$, AI_BUFFITEMS$, ",");
+			for (.@i = 0; .@i < getarraysize(.@s$); .@i++) {
+				explode(.@p$, .@s$[.@i], ":");
+				.@ids[.@n] = atoi(.@p$[0]);
+				.@mins[.@n] = atoi(.@p$[1]);
+				.@n++;
+			}
+		}
+		mes "[AI Control - Buff items]";
+		if (.@n == 0)
+			mes "No buff items.";
+		else {
+			for (.@i = 0; .@i < .@n; .@i++)
+				mes "- " + getitemname(.@ids[.@i]) + " (" + countitem(.@ids[.@i]) + "): "
+					+ (.@mins[.@i] ? "every " + .@mins[.@i] + " min" : "when it wears off");
+		}
+		switch (select("Add an item from my inventory:Remove an item:Remove all:Back")) {
+		case 1:
+			getinventorylist;
+			.@menu$ = "";
+			.@m = 0;
+			deletearray .@pick;
+			for (.@i = 0; .@i < @inventorylist_count; .@i++) {
+				.@id = @inventorylist_id[.@i];
+				.@type = getiteminfo(.@id, ITEMINFO_TYPE);
+				if (.@type != IT_USABLE && .@type != IT_CASH)
+					continue;
+				if (.@id == .item || inarray(.skip_items, .@id) >= 0)
+					continue;
+				if (inarray(.@ids, .@id) >= 0 || inarray(.@pick, .@id) >= 0)
+					continue;
+				.@pick[.@m] = .@id;
+				.@menu$ += getitemname(.@id) + " (" + countitem(.@id) + "):";
+				.@m++;
+			}
+			clear;
+			mes "[AI Control - Buff items]";
+			if (.@m == 0) {
+				mes "You have no usable buff items in your inventory.";
+				mes "(Healing items are set under Potions.)";
+				next;
+				break;
+			}
+			mes "Which item?";
+			.@s = select(.@menu$ + "Cancel") - 1;
+			if (.@s == .@m)
+				break;
+			.@id = .@pick[.@s];
+			clear;
+			mes "[AI Control - Buff items]";
+			mes getitemname(.@id) + ": when should the AI use it?";
+			setarray .@every, 0, 5, 10, 30, 60;
+			.@w = select("Again as soon as it wears off:Every 5 minutes:Every 10 minutes:Every 30 minutes:Every 1 hour:Cancel");
+			if (.@w == 6)
+				break;
+			aibuffitemadd .@id, .@every[.@w - 1];
+			break;
+		case 2:
+			if (.@n == 0)
+				break;
+			.@menu$ = "";
+			for (.@i = 0; .@i < .@n; .@i++)
+				.@menu$ += getitemname(.@ids[.@i]) + ":";
+			clear;
+			mes "[AI Control - Buff items]";
+			mes "Remove which item?";
+			.@s = select(.@menu$ + "Cancel") - 1;
+			if (.@s < .@n)
+				aibuffitemdel .@ids[.@s];
+			break;
+		case 3:
+			aibuffitemclear;
+			break;
+		default:
+			return;
+		}
+		clear;
+	}
+	return;
+
+// ---------------------------------------------------------------------------
+// Potions: chosen from the healing items in the inventory
+// callsub L_PotionText, <item var>, <percent var>, <default percent>
+L_PotionText:
+	if (getarg(1) < 0)
+		return "off";
+	.@pct = getarg(1) ? getarg(1) : getarg(2);
+	return (getarg(0) ? getitemname(getarg(0)) : "best in inventory") + " below " + .@pct + "%";
+
+L_Potions:
+	while (1) {
+		mes "[AI Control - Potions]";
+		mes "HP: " + callsub(L_PotionText, AI_HPPOT, AI_HPPCT, 50);
+		mes "SP: " + callsub(L_PotionText, AI_SPPOT, AI_SPPCT, 20);
+		.@c = select("HP potion:SP potion:Back");
+		if (.@c == 3)
+			return;
+		.@type$ = (.@c == 1) ? "hp" : "sp";
+
+		getinventorylist;
+		.@menu$ = "";
+		.@m = 0;
+		deletearray .@pick;
+		for (.@i = 0; .@i < @inventorylist_count; .@i++) {
+			.@id = @inventorylist_id[.@i];
+			if (getiteminfo(.@id, ITEMINFO_TYPE) != IT_HEALING || inarray(.@pick, .@id) >= 0)
+				continue;
+			.@pick[.@m] = .@id;
+			.@menu$ += getitemname(.@id) + " (" + countitem(.@id) + "):";
+			.@m++;
+		}
+		clear;
+		mes "[AI Control - Potions]";
+		mes "Which item for " + ((.@c == 1) ? "HP" : "SP") + "?";
+		.@s = select("Best one in my inventory:" + .@menu$ + "Don't drink:Cancel");
+		if (.@s == .@m + 3) {
+			clear;
+			continue;
+		}
+		if (.@s == .@m + 2) {
+			aipotion .@type$, 0, -1;
+			clear;
+			continue;
+		}
+		.@item = (.@s == 1) ? 0 : .@pick[.@s - 2];
+
+		clear;
+		mes "[AI Control - Potions]";
+		mes "Drink when " + ((.@c == 1) ? "HP" : "SP") + " is below:";
+		if (.@c == 1)
+			setarray .@pcts, 30, 40, 50, 60, 70, 80;
+		else
+			setarray .@pcts, 10, 20, 30, 40, 50, 60;
+		.@menu$ = "";
+		for (.@i = 0; .@i < 6; .@i++)
+			.@menu$ += .@pcts[.@i] + "%:";
+		.@p = select(.@menu$ + "Cancel");
+		if (.@p <= 6)
+			aipotion .@type$, .@item, .@pcts[.@p - 1];
+		clear;
+	}
+	return;
+
+// ---------------------------------------------------------------------------
+L_Return:
+	mes "[AI Control - Rest]";
+	mes "Go back to your save point now and then?";
+	mes "It rests 30 seconds, then returns and continues.";
+	setarray .@ret, 0, 15, 30, 60, 120;
+	.@r = select("Never:Every 15 minutes:Every 30 minutes:Every 1 hour:Every 2 hours:Back");
+	if (.@r <= 5)
+		aireturn .@ret[.@r - 1];
+	return;
+
+// ---------------------------------------------------------------------------
+// Start: what to do, what happens at logout, where
+L_Start:
+	mes "[AI Control]";
 	mes "What should your character do?";
 	.@m = select("Roam around:Hunt monsters:Gather herbs & mushrooms:PvP:Cancel");
 	if (.@m == 5)
-		close;
+		return;
 	setarray .@modes$, "", "roam", "hunt", "gather", "pvp";
 	.@mode$ = .@modes$[.@m];
 
-	next;
-	mes "[Auto AI]";
+	clear;
+	mes "[AI Control]";
 	mes "What happens when you log out?";
 	.@keep = (select("Keep playing after I log out:Stop when I log out:Cancel"));
 	if (.@keep == 3)
-		close;
+		return;
 	.@keep = (.@keep == 1);
 
-	next;
-	mes "[Auto AI]";
-	mes "Go back to your save point to rest now and then?";
-	mes "It rests 30 seconds, then returns here and continues.";
-	mes "(Change later with ^0000FF@aireturn^000000.)";
-	setarray .@ret, 0, 15, 30, 60;
-	.@r = select("Never:Every 15 minutes:Every 30 minutes:Every 1 hour:Keep my setting (" + (AI_RETURN ? AI_RETURN + " min" : "never") + "):Cancel");
-	if (.@r == 6)
-		close;
-	if (.@r < 5)
-		AI_RETURN = .@ret[.@r - 1];
-
-	next;
-	mes "[Auto AI]";
+	clear;
+	mes "[AI Control]";
 	mes "Where?";
 	.@here$ = "Stay on this map (" + strcharinfo(3) + ")";
 
@@ -62,11 +362,12 @@ OnAIMenu:
 			.@menu$ += ":" + .pvp$[.@i];
 		.@s = select(.@menu$ + ":Cancel") - 1;
 		if (.@s == getarraysize(.pvp$) + 1)
-			close;
+			return;
 		if (.@s == 0) {
 			if (!getmapflag(strcharinfo(3), MF_PVP) && !getmapflag(strcharinfo(3), MF_GVG) && !getmapflag(strcharinfo(3), MF_BATTLEGROUND)) {
 				mes "PvP mode only works on a PvP map.";
-				close;
+				next;
+				return;
 			}
 		} else {
 			.@map$ = .pvp$[.@s - 1];
@@ -74,7 +375,7 @@ OnAIMenu:
 	} else {
 		.@where = select(.@here$ + ":Fields:Dungeons:Cancel");
 		if (.@where == 4)
-			close;
+			return;
 		if (.@where > 1) {
 			.@kind$ = (.@where == 2) ? "f" : "d";
 
@@ -88,12 +389,12 @@ OnAIMenu:
 				.@menu$ += .region_name$[.@i] + ":";
 				.@n++;
 			}
-			next;
-			mes "[Auto AI]";
+			clear;
+			mes "[AI Control]";
 			mes "Which area?";
 			.@r = select(.@menu$ + "Cancel") - 1;
 			if (.@r == .@n)
-				close;
+				return;
 			.@r = .@idx[.@r];
 
 			// Map inside the region: "map:x:y:label|..."
@@ -103,12 +404,12 @@ OnAIMenu:
 				explode(.@part$, .@entries$[.@i], ":");
 				.@menu$ += .@part$[3] + ":";
 			}
-			next;
-			mes "[Auto AI]";
+			clear;
+			mes "[AI Control]";
 			mes .region_name$[.@r];
 			.@s = select(.@menu$ + "Cancel") - 1;
 			if (.@s == getarraysize(.@entries$))
-				close;
+				return;
 			explode(.@part$, .@entries$[.@s], ":");
 			.@map$ = .@part$[0];
 			.@x = atoi(.@part$[1]);
@@ -120,10 +421,13 @@ OnAIMenu:
 	if (.@map$ != "")
 		warp .@map$, .@x, .@y;
 	if (aistart(.@mode$, .@keep))
-		dispbottom "AI started: " + .@mode$ + (.@keep ? " (keeps playing after logout)" : " (stops at logout)") + ". @aistop to stop, @aiskill / @aipotion to set it up.";
+		dispbottom "AI started: " + .@mode$ + (.@keep ? " (keeps playing after logout)" : " (stops at logout)") + ". Use the AI Control item to change settings or stop it.";
 	end;
 
 OnInit:
+	.item = 990001; // AI Control
+	// Never offered as buff items: Fly Wing, Butterfly Wing, Dead Branch, Bloody Branch, Old Card Album
+	setarray .skip_items, 601, 602, 604, 12103, 616;
 	// PvP maps offered in PvP mode
 	setarray .pvp$, "pvp_y_1-1", "pvp_y_2-1", "pvp_y_3-1", "aegis_pvp";
 

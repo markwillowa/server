@@ -1,10 +1,11 @@
 // Copyright (c) rAthena Dev Teams - Licensed under GNU GPL
 // For more information, see LICENCE in the main folder
 
-// Player auto-play AI (@aistart / @aistop / @aiskill / @aistopall).
+// Player auto-play AI, set up and started from the AI Control item
+// (npc/custom/ai_menu.txt) through the ai* script commands.
 // The AI runs on the map the player is on when it starts. If the player
 // chose so, it keeps running after the client disconnects (like @autotrade)
-// until @aistop, a GM @aistopall, death, overweight, leaving the map, or a relogin.
+// until it is stopped from the menu, death, overweight, leaving the map, or a relogin.
 
 #ifndef AUTOAI_HPP
 #define AUTOAI_HPP
@@ -22,8 +23,10 @@ enum e_autoai_mode : uint8 {
 	AIMODE_PVP,
 };
 
-// Most skills a player can give the AI with @aiskill
+// Most skills a player can give the AI
 #define AUTOAI_MAX_SKILLS 10
+// Most buff items the AI keeps up
+#define AUTOAI_MAX_BUFFITEMS 8
 
 e_autoai_mode autoai_mode_from_name(const char* name);
 const char* autoai_mode_name(e_autoai_mode mode);
@@ -32,8 +35,6 @@ const char* autoai_mode_name(e_autoai_mode mode);
 bool autoai_start(map_session_data& sd, e_autoai_mode mode, bool keep_offline, char* error, size_t error_len);
 /// Stops the AI. An offline (disconnected) player is logged out and saved.
 bool autoai_stop(map_session_data& sd, const char* reason);
-/// Stops every running AI, returns how many were stopped.
-int32 autoai_stop_all(const char* reason);
 e_autoai_mode autoai_get_mode(const map_session_data& sd);
 int32 autoai_count();
 
@@ -46,13 +47,19 @@ void autoai_on_quit(map_session_data& sd);
 bool autoai_skill_add(map_session_data& sd, uint16 skill_id, uint16 skill_lv, char* error, size_t error_len);
 bool autoai_skill_remove(map_session_data& sd, uint16 skill_id);
 void autoai_skill_clear(map_session_data& sd);
-void autoai_skill_list(map_session_data& sd, int32 fd);
+/// Skill description if the AI can use the skill (not passive), otherwise nullptr
+const char* autoai_skill_usable_name(uint16 skill_id);
 
-/// @aipotion: item 0 = default list; percent 0 = default, -1 = off
+/// Saved buff item list (char variable AI_BUFFITEMS$), "id:minutes,..."
+/// minutes 0 = use again as soon as the item's effect ends
+bool autoai_buffitem_add(map_session_data& sd, t_itemid item, int32 minutes, char* error, size_t error_len);
+bool autoai_buffitem_remove(map_session_data& sd, t_itemid item);
+void autoai_buffitem_clear(map_session_data& sd);
+
+/// Potions: item 0 = default list; percent 0 = default, -1 = off
 bool autoai_potion_set(map_session_data& sd, bool sp, t_itemid item, int32 percent, char* error, size_t error_len);
-void autoai_potion_show(map_session_data& sd, int32 fd);
 
-/// @aireturn: minutes between save point trips, 0 = never
+/// Minutes between save point trips, 0 = never
 bool autoai_return_set(map_session_data& sd, int32 minutes, char* error, size_t error_len);
 int32 autoai_return_get(map_session_data& sd);
 

@@ -3,6 +3,7 @@
 
 #include "autoai.hpp"
 
+#include <algorithm>
 #include <cstdio>
 #include <cstring>
 #include <string>
@@ -46,20 +47,25 @@ static const int32 AI_HP_POTION_PERCENT = 50;
 static const int32 AI_SP_POTION_PERCENT = 20;
 static const int32 AI_STOP_WEIGHT_PERCENT = 90;
 static const t_tick AI_SAVE_REST = 30000;        // How long to sit at the save point before going back
-static const int32 AI_RETURN_MIN = 5;            // @aireturn limits, in minutes
+static const int32 AI_RETURN_MIN = 5;            // Return-to-save-point limits, in minutes
 static const int32 AI_RETURN_MAX = 1440;
+static const int32 AI_BUFFITEM_MAX_MINUTES = 180; // Longest interval for a buff item
+static const t_tick AI_BUFFITEM_RETRY = 3000;    // Item could not be used: try again after this
+static const t_tick AI_BUFFITEM_MISSING = 10000; // Item not in the inventory: look again after this
+static const t_tick AI_BUFFITEM_UNKNOWN = 60000; // Effect not recognised yet: reuse at most this often
 
 // Used best first
 static const t_itemid ai_hp_potions[] = { 547, 504, 546, 503, 545, 502, 501 }; // Condensed White, White, Condensed Yellow, Yellow, Condensed Red, Orange, Red
 static const t_itemid ai_sp_potions[] = { 505 }; // Blue Potion
 
 static const char* AI_SKILL_VAR = "AI_SKILLS$";
-// @aipotion settings. Item 0 = use the default list. Percent 0 = default, -1 = never drink.
+static const char* AI_BUFFITEM_VAR = "AI_BUFFITEMS$";
+// Potion settings. Item 0 = use the default list. Percent 0 = default, -1 = never drink.
 static const char* AI_HP_ITEM_VAR = "AI_HPPOT";
 static const char* AI_HP_PCT_VAR = "AI_HPPCT";
 static const char* AI_SP_ITEM_VAR = "AI_SPPOT";
 static const char* AI_SP_PCT_VAR = "AI_SPPCT";
-// @aireturn: minutes between trips to the save point, 0 = never
+// Minutes between trips to the save point, 0 = never
 static const char* AI_RETURN_VAR = "AI_RETURN";
 
 // --- State --------------------------------------------------------------------
@@ -67,6 +73,13 @@ static const char* AI_RETURN_VAR = "AI_RETURN";
 struct s_autoai_skill {
 	uint16 id;
 	uint16 lv;
+};
+
+struct s_autoai_buffitem {
+	t_itemid id;
+	int32 minutes;             // 0: use again when its effect ends
+	t_tick next_use;
+	std::vector<uint32> scs;   // Statuses the item gave last time, to see when they end
 };
 
 struct s_autoai {
@@ -92,6 +105,7 @@ struct s_autoai {
 	std::unordered_set<int32> ignored;
 	std::unordered_map<uint16, t_tick> skill_retry;
 	std::vector<s_autoai_skill> skills;
+	std::vector<s_autoai_buffitem> buffitems;
 };
 
 // Keyed by account id (the player's block id)
@@ -171,6 +185,54 @@ static void autoai_skill_save(map_session_data& sd, const std::vector<s_autoai_s
 		it->second.skills = list;
 }
 
+static std::vector<s_autoai_buffitem> autoai_buffitem_load(map_session_data& sd) {
+	std::vector<s_autoai_buffitem> list;
+	const char* str = pc_readglobalreg_str(&sd, add_str(AI_BUFFITEM_VAR));
+
+	if (str == nullptr)
+		return list;
+
+	const char* p = str;
+	while (*p && list.size() < AUTOAI_MAX_BUFFITEMS) {
+		uint32 id = 0;
+		int32 minutes = 0;
+		if (sscanf(p, "%u:%d", &id, &minutes) == 2 && id > 0 && minutes >= 0)
+			list.push_back({ static_cast<t_itemid>(id), minutes, 0, {} });
+		p = strchr(p, ',');
+		if (p == nullptr)
+			break;
+		p++;
+	}
+	return list;
+}
+
+static void autoai_buffitem_save(map_session_data& sd, const std::vector<s_autoai_buffitem>& list) {
+	std::string str;
+
+	for (const auto& b : list) {
+		if (!str.empty())
+			str += ",";
+		str += std::to_string(b.id) + ":" + std::to_string(b.minutes);
+	}
+	pc_setglobalreg_str(&sd, add_str(AI_BUFFITEM_VAR), str.c_str());
+
+	auto it = autoai_db.find(sd.id);
+	if (it != autoai_db.end()) {
+		// Keep what the running AI already learned about items that stay in the list
+		std::vector<s_autoai_buffitem> fresh = list;
+		for (auto& b : fresh) {
+			for (const auto& old : it->second.buffitems) {
+				if (old.id == b.id) {
+					b.scs = old.scs;
+					b.next_use = b.minutes == old.minutes ? old.next_use : 0;
+					break;
+				}
+			}
+		}
+		it->second.buffitems = std::move(fresh);
+	}
+}
+
 static void autoai_potion_load(map_session_data& sd, s_autoai& ai) {
 	ai.hp_item = static_cast<t_itemid>(pc_readglobalreg(&sd, add_str(AI_HP_ITEM_VAR)));
 	ai.sp_item = static_cast<t_itemid>(pc_readglobalreg(&sd, add_str(AI_SP_ITEM_VAR)));
@@ -188,7 +250,7 @@ bool autoai_start(map_session_data& sd, e_autoai_mode mode, bool keep_offline, c
 	if (mode == AIMODE_NONE)
 		return fail("Unknown AI mode. Use roam, hunt, gather or pvp.");
 	if (autoai_db.find(sd.id) != autoai_db.end())
-		return fail("AI is already running. Use @aistop first.");
+		return fail("AI is already running. Stop it first from the AI Control menu.");
 	// sd.prev may still be null right after a script warp; the AI waits for the map to load.
 	if (!sd.state.active)
 		return fail("You cannot start the AI right now.");
@@ -213,6 +275,9 @@ bool autoai_start(map_session_data& sd, e_autoai_mode mode, bool keep_offline, c
 	ai.ignore_since = tick;
 	ai.next_potion = tick;
 	ai.skills = autoai_skill_load(sd);
+	ai.buffitems = autoai_buffitem_load(sd);
+	for (auto& b : ai.buffitems)
+		b.next_use = tick;
 	autoai_potion_load(sd, ai);
 	ai.return_interval = static_cast<t_tick>(cap_value(static_cast<int32>(pc_readglobalreg(&sd, add_str(AI_RETURN_VAR))), 0, AI_RETURN_MAX)) * 60000;
 	ai.next_return = tick + ai.return_interval;
@@ -252,25 +317,6 @@ bool autoai_stop(map_session_data& sd, const char* reason) {
 	safesnprintf(msg, sizeof(msg), "AI stopped%s%s.", reason ? ": " : "", reason ? reason : "");
 	autoai_message(sd, msg);
 	return true;
-}
-
-int32 autoai_stop_all(const char* reason) {
-	std::vector<int32> ids;
-	int32 count = 0;
-
-	for (const auto& entry : autoai_db)
-		ids.push_back(entry.first);
-
-	for (int32 id : ids) {
-		map_session_data* sd = map_id2sd(id);
-		if (sd == nullptr) {
-			autoai_db.erase(id);
-			continue;
-		}
-		if (autoai_stop(*sd, reason))
-			count++;
-	}
-	return count;
 }
 
 e_autoai_mode autoai_get_mode(const map_session_data& sd) {
@@ -315,7 +361,7 @@ bool autoai_skill_add(map_session_data& sd, uint16 skill_id, uint16 skill_lv, ch
 		safestrncpy(error, "You have not learned that skill.", error_len);
 		return false;
 	}
-	if (!(skill_get_inf(skill_id) & (INF_ATTACK_SKILL | INF_GROUND_SKILL | INF_SELF_SKILL | INF_SUPPORT_SKILL))) {
+	if (autoai_skill_usable_name(skill_id) == nullptr) {
 		safestrncpy(error, "Passive skills cannot be used by the AI.", error_len);
 		return false;
 	}
@@ -356,23 +402,67 @@ void autoai_skill_clear(map_session_data& sd) {
 	autoai_skill_save(sd, {});
 }
 
-void autoai_skill_list(map_session_data& sd, int32 fd) {
-	std::vector<s_autoai_skill> list = autoai_skill_load(sd);
-	char msg[CHAT_SIZE_MAX];
-
-	if (list.empty()) {
-		clif_displaymessage(fd, "The AI has no skills. It will use normal attacks.");
-		return;
-	}
-	clif_displaymessage(fd, "AI skills (used in this order):");
-	int32 n = 1;
-	for (const auto& s : list) {
-		safesnprintf(msg, sizeof(msg), "%d. %s (id %d) level %d", n++, skill_get_desc(s.id), s.id, s.lv);
-		clif_displaymessage(fd, msg);
-	}
+const char* autoai_skill_usable_name(uint16 skill_id) {
+	if (skill_id == 0 || skill_db.find(skill_id) == nullptr)
+		return nullptr;
+	if (!(skill_get_inf(skill_id) & (INF_ATTACK_SKILL | INF_GROUND_SKILL | INF_SELF_SKILL | INF_SUPPORT_SKILL)))
+		return nullptr;
+	return skill_get_desc(skill_id);
 }
 
-// --- Potions (@aipotion) ----------------------------------------------------
+// --- Buff items -------------------------------------------------------------
+
+bool autoai_buffitem_add(map_session_data& sd, t_itemid item, int32 minutes, char* error, size_t error_len) {
+	std::shared_ptr<item_data> id = item_db.find(item);
+
+	if (id == nullptr) {
+		safestrncpy(error, "Unknown item.", error_len);
+		return false;
+	}
+	if (id->type != IT_USABLE && id->type != IT_CASH) {
+		safestrncpy(error, "Only usable items can be buff items. Set healing items under Potions.", error_len);
+		return false;
+	}
+	if (minutes < 0 || minutes > AI_BUFFITEM_MAX_MINUTES) {
+		safesnprintf(error, error_len, "Minutes must be between 1 and %d, or 0 for 'when the effect ends'.", AI_BUFFITEM_MAX_MINUTES);
+		return false;
+	}
+
+	std::vector<s_autoai_buffitem> list = autoai_buffitem_load(sd);
+	for (auto& b : list) {
+		if (b.id == item) {
+			b.minutes = minutes;
+			autoai_buffitem_save(sd, list);
+			return true;
+		}
+	}
+	if (list.size() >= AUTOAI_MAX_BUFFITEMS) {
+		safesnprintf(error, error_len, "The AI can keep up at most %d buff items.", AUTOAI_MAX_BUFFITEMS);
+		return false;
+	}
+	list.push_back({ item, minutes, 0, {} });
+	autoai_buffitem_save(sd, list);
+	return true;
+}
+
+bool autoai_buffitem_remove(map_session_data& sd, t_itemid item) {
+	std::vector<s_autoai_buffitem> list = autoai_buffitem_load(sd);
+
+	for (auto it = list.begin(); it != list.end(); ++it) {
+		if (it->id == item) {
+			list.erase(it);
+			autoai_buffitem_save(sd, list);
+			return true;
+		}
+	}
+	return false;
+}
+
+void autoai_buffitem_clear(map_session_data& sd) {
+	autoai_buffitem_save(sd, {});
+}
+
+// --- Potions ----------------------------------------------------------------
 
 bool autoai_potion_set(map_session_data& sd, bool sp, t_itemid item, int32 percent, char* error, size_t error_len) {
 	if (item != 0) {
@@ -400,29 +490,7 @@ bool autoai_potion_set(map_session_data& sd, bool sp, t_itemid item, int32 perce
 	return true;
 }
 
-void autoai_potion_show(map_session_data& sd, int32 fd) {
-	s_autoai ai = {};
-	char msg[CHAT_SIZE_MAX];
-
-	autoai_potion_load(sd, ai);
-
-	auto describe = [&](const char* label, t_itemid item, int32 pct, const char* fallback) {
-		if (pct < 0) {
-			safesnprintf(msg, sizeof(msg), "%s: off", label);
-		} else {
-			std::shared_ptr<item_data> id = item ? item_db.find(item) : nullptr;
-			safesnprintf(msg, sizeof(msg), "%s: %s below %d%%", label,
-				id ? id->ename.c_str() : fallback, pct);
-		}
-		clif_displaymessage(fd, msg);
-	};
-
-	clif_displaymessage(fd, "AI potion settings:");
-	describe("HP", ai.hp_item, ai.hp_pct, "best potion in your inventory (White > Yellow > Orange > Red)");
-	describe("SP", ai.sp_item, ai.sp_pct, "Blue Potion");
-}
-
-// --- Return to save point (@aireturn) ---------------------------------------
+// --- Return to save point ---------------------------------------------------
 
 bool autoai_return_set(map_session_data& sd, int32 minutes, char* error, size_t error_len) {
 	if (minutes != 0 && (minutes < AI_RETURN_MIN || minutes > AI_RETURN_MAX)) {
@@ -512,6 +580,71 @@ static bool autoai_potions(map_session_data& sd, s_autoai& ai, t_tick tick) {
 	if (ai.sp_pct > 0 && st.max_sp > 0 && static_cast<int64>(st.sp) * 100 / st.max_sp < ai.sp_pct
 		&& (ai.sp_item ? use_first(&ai.sp_item, 1) : use_first(ai_sp_potions, ARRAYLENGTH(ai_sp_potions))))
 		return true;
+	return false;
+}
+
+static void autoai_active_statuses(map_session_data& sd, std::vector<uint32>& out) {
+	out.clear();
+	for (uint32 i = SC_NONE + 1; i < SC_MAX; i++) {
+		if (sd.sc.getSCE(i) != nullptr)
+			out.push_back(i);
+	}
+}
+
+/// Uses a buff item from the list when it is due. Returns true if one was used.
+static bool autoai_buff_items(map_session_data& sd, s_autoai& ai, t_tick tick) {
+	if (ai.buffitems.empty() || DIFF_TICK(tick, ai.next_potion) < 0)
+		return false;
+
+	for (auto& b : ai.buffitems) {
+		if (DIFF_TICK(tick, b.next_use) < 0)
+			continue;
+
+		// "When the effect ends": wait while any status the item gave is still on
+		if (b.minutes == 0 && !b.scs.empty()) {
+			bool active = false;
+			for (uint32 sc : b.scs) {
+				if (sd.sc.getSCE(sc) != nullptr) {
+					active = true;
+					break;
+				}
+			}
+			if (active)
+				continue;
+		}
+
+		int16 idx = pc_search_inventory(&sd, b.id);
+		if (idx < 0) {
+			b.next_use = tick + AI_BUFFITEM_MISSING;
+			continue;
+		}
+
+		std::vector<uint32> before, after;
+		autoai_active_statuses(sd, before);
+		if (!pc_useitem(&sd, idx)) {
+			b.next_use = tick + AI_BUFFITEM_RETRY;
+			continue;
+		}
+		ai.next_potion = tick + AI_POTION_DELAY;
+
+		if (b.minutes > 0) {
+			b.next_use = tick + static_cast<t_tick>(b.minutes) * 60000;
+			return true;
+		}
+
+		// Learn which statuses this item gives, to know when it has worn off
+		autoai_active_statuses(sd, after);
+		std::vector<uint32> gained;
+		for (uint32 sc : after) {
+			if (std::find(before.begin(), before.end(), sc) == before.end())
+				gained.push_back(sc);
+		}
+		if (!gained.empty())
+			b.scs = std::move(gained);
+		// Effect still unknown (e.g. it was already on): do not drink it every tick
+		b.next_use = tick + (b.scs.empty() ? AI_BUFFITEM_UNKNOWN : AI_BUFFITEM_RETRY);
+		return true;
+	}
 	return false;
 }
 
@@ -770,6 +903,8 @@ static void autoai_think(map_session_data& sd, s_autoai& ai, t_tick tick) {
 	}
 
 	if (autoai_potions(sd, ai, tick))
+		return;
+	if (ai.mode != AIMODE_ROAM && autoai_buff_items(sd, ai, tick))
 		return;
 	if (ai.mode != AIMODE_ROAM && autoai_buffs(sd, ai, tick))
 		return;
