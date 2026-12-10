@@ -1186,23 +1186,23 @@ struct s_autoai_near {
 };
 
 static int32 autoai_near_sub(block_list* bl, va_list ap) {
-	s_autoai_near* near = va_arg(ap, s_autoai_near*);
-	map_session_data& sd = *near->sd;
+	s_autoai_near* scan = va_arg(ap, s_autoai_near*);
+	map_session_data& sd = *scan->sd;
 
 	if (bl->id == sd.id || bl->prev == nullptr || status_isdead(*bl))
 		return 0;
 	if (bl->type == BL_MOB) {
 		mob_data* md = reinterpret_cast<mob_data*>(bl);
-		auto rule = near->ai->mob_rules.find(md->mob_id);
-		if (md->get_bosstype() != BOSSTYPE_NONE && (rule == near->ai->mob_rules.end() || rule->second != AIRULE_HUNT))
-			near->bosses++;
+		auto rule = scan->ai->mob_rules.find(md->mob_id);
+		if (md->get_bosstype() != BOSSTYPE_NONE && (rule == scan->ai->mob_rules.end() || rule->second != AIRULE_HUNT))
+			scan->bosses++;
 	} else if (bl->type == BL_PC) {
 		map_session_data* tsd = reinterpret_cast<map_session_data*>(bl);
 		if (pc_isinvisible(tsd))
 			return 0;
-		near->players++;
-		if (near->ai->mode == AIMODE_PVP && autoai_valid_target(sd, *near->ai, bl))
-			near->enemies++;
+		scan->players++;
+		if (scan->ai->mode == AIMODE_PVP && autoai_valid_target(sd, *scan->ai, bl))
+			scan->enemies++;
 	}
 	return 0;
 }
@@ -1218,16 +1218,16 @@ static bool autoai_avoid(map_session_data& sd, s_autoai& ai, t_tick tick) {
 		return false;
 
 	if (boss || run_at > 0) {
-		s_autoai_near near = { &sd, &ai, 0, 0, 0 };
-		map_foreachinallrange(autoai_near_sub, &sd, AI_SEARCH_RANGE, (boss ? BL_MOB : 0) | (run_at > 0 ? BL_PC : 0), &near);
-		if ((boss && near.bosses > 0) || (run_at > 0 && near.enemies >= run_at))
+		s_autoai_near scan = { &sd, &ai, 0, 0, 0 };
+		map_foreachinallrange(autoai_near_sub, &sd, AI_SEARCH_RANGE, (boss ? BL_MOB : 0) | (run_at > 0 ? BL_PC : 0), &scan);
+		if ((boss && scan.bosses > 0) || (run_at > 0 && scan.enemies >= run_at))
 			return autoai_teleport(sd, ai, tick);
 	}
 	// Not in PvP: another player nearby (to share the map, or a GM watching)
 	if (pc_range > 0 && ai.mode != AIMODE_PVP) {
-		s_autoai_near near = { &sd, &ai, 0, 0, 0 };
-		map_foreachinallrange(autoai_near_sub, &sd, pc_range, BL_PC, &near);
-		if (near.players > 0)
+		s_autoai_near scan = { &sd, &ai, 0, 0, 0 };
+		map_foreachinallrange(autoai_near_sub, &sd, pc_range, BL_PC, &scan);
+		if (scan.players > 0)
 			return autoai_teleport(sd, ai, tick);
 	}
 	return false;
