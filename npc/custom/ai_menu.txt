@@ -3,9 +3,8 @@
 //===== Description: =========================================
 //= Opened with the "AI Control" item (id 7350, never used up,
 //= cannot be dropped or traded). On the roBrowser client the item
-//= (and Alt+B) opens the AI Control window instead, whose
-//= "Choose map" button runs OnStartMenu here. Other clients get
-//= this panel. Every character gets one at login if it has
+//= (and Alt+B) opens the AI Control window instead, where the
+//= map is picked on the Bot tab. Other clients get this panel. Every character gets one at login if it has
 //= none; put it on the hotkey bar (F1-F9) to open it with one key.
 //=
 //= From the panel the player:
@@ -34,7 +33,7 @@ OnPCLoginEvent:
 		getitem .item, 1;
 	end;
 
-// Start flow only (the AI window's "Choose map" button)
+// Start flow only (kept for older AI windows)
 OnStartMenu:
 	if (aimode() != "none")
 		end;
@@ -356,10 +355,10 @@ L_Return:
 L_Start:
 	mes "[AI Control]";
 	mes "What should your character do?";
-	.@m = select("Roam around:Hunt monsters:Gather herbs & mushrooms:PvP:Cancel");
-	if (.@m == 5)
+	.@m = select("Roam around:Hunt monsters:PvP:Cancel");
+	if (.@m == 4)
 		return;
-	setarray .@modes$, "", "roam", "hunt", "gather", "pvp";
+	setarray .@modes$, "", "roam", "hunt", "pvp";
 	.@mode$ = .@modes$[.@m];
 
 	clear;

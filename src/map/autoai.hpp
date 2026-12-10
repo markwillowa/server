@@ -3,9 +3,11 @@
 
 // Player auto-play AI, set up and started from the AI Control item
 // (npc/custom/ai_menu.txt) through the ai* script commands.
-// The AI runs on the map the player is on when it starts. If the player
-// chose so, it keeps running after the client disconnects (like @autotrade)
-// until it is stopped from the menu, death, overweight, leaving the map, or a relogin.
+// The AI hunts on the map the player is on when it starts, or on the map picked in the
+// AI window (it warps there with @warp, otherwise walks through the warp portals).
+// Errands (rest at the save point, Kafra storage, buying potions, entering PvP) take
+// it away and back. If the player chose so, it keeps running after the client
+// disconnects (like @autotrade) until it is stopped from the menu or a relogin.
 
 #ifndef AUTOAI_HPP
 #define AUTOAI_HPP
@@ -21,7 +23,6 @@ enum e_autoai_mode : uint8 {
 	AIMODE_NONE = 0,
 	AIMODE_ROAM,
 	AIMODE_HUNT,
-	AIMODE_GATHER,
 	AIMODE_PVP,
 };
 
@@ -33,8 +34,9 @@ enum e_autoai_mode : uint8 {
 e_autoai_mode autoai_mode_from_name(const char* name);
 const char* autoai_mode_name(e_autoai_mode mode);
 
-/// Starts the AI on the player's current map. On failure, writes the reason to `error` and returns false.
-bool autoai_start(map_session_data& sd, e_autoai_mode mode, bool keep_offline, char* error, size_t error_len);
+/// Starts the AI on the player's current map, or (travel) on the map / PvP arena picked in the
+/// AI window. On failure, writes the reason to `error` and returns false.
+bool autoai_start(map_session_data& sd, e_autoai_mode mode, bool keep_offline, char* error, size_t error_len, bool travel = false);
 /// Stops the AI. An offline (disconnected) player is logged out and saved.
 bool autoai_stop(map_session_data& sd, const char* reason);
 e_autoai_mode autoai_get_mode(const map_session_data& sd);
