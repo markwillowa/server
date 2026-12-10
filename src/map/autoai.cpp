@@ -243,7 +243,54 @@ struct s_autoai_travel {
 	t_tick moved_at;
 	int16 last_x, last_y;
 	int32 fails;
+	// A Warper or Kafra on the way: walk to it, then it sends us to (svc_m, svc_x, svc_y)
+	int32 svc_npc;     // 0: walking all the way
+	int16 svc_m, svc_x, svc_y;
+	int32 svc_fee;     // Kafra fee, 0 for the Warper
+	int32 svc_used;    // Services taken on this trip
 };
+
+// Teleport services. Warper (npc/custom/warper.txt, any "Warper" NPC): free, to every map
+// below. Kafra (F_KafSet / F_KafTele in npc/kafras/functions_kafras.txt): from her town to a
+// few others, for a fee or a Free Ticket for Kafra Transportation.
+struct s_autoai_dest {
+	const char* map;
+	int16 x, y;
+};
+static const s_autoai_dest ai_warper_dests[] = {
+#include "autoai_warper.inc"
+};
+struct s_autoai_kafra_dest {
+	const char* from;
+	const char* to;
+	int16 x, y;
+	int32 fee;
+};
+static const s_autoai_kafra_dest ai_kafra_dests[] = {
+	{ "prontera", "izlude", 91, 105, 600 }, { "prontera", "geffen", 120, 39, 1200 },
+	{ "prontera", "payon", 161, 58, 1200 }, { "prontera", "morocc", 156, 46, 1200 },
+	{ "prontera", "gef_fild10", 52, 326, 1700 }, { "prontera", "alberta", 117, 56, 1800 },
+	{ "alberta", "payon", 161, 58, 1200 }, { "alberta", "morocc", 156, 46, 1800 },
+	{ "alberta", "prontera", 116, 72, 1800 },
+	{ "aldebaran", "geffen", 120, 39, 1200 }, { "aldebaran", "yuno", 158, 125, 1200 },
+	{ "aldebaran", "izlude", 91, 105, 1800 }, { "aldebaran", "mjolnir_02", 99, 351, 1700 },
+	{ "comodo", "morocc", 156, 46, 1800 }, { "comodo", "cmd_fild07", 127, 134, 1200 },
+	{ "comodo", "umbala", 100, 154, 1800 },
+	{ "cmd_fild07", "comodo", 209, 143, 1200 }, { "cmd_fild07", "morocc", 156, 46, 1200 },
+	{ "geffen", "prontera", 116, 72, 1200 }, { "geffen", "aldebaran", 168, 112, 1200 },
+	{ "geffen", "gef_fild10", 52, 326, 1700 }, { "geffen", "mjolnir_02", 99, 351, 1700 },
+	{ "izlude", "geffen", 120, 39, 1200 }, { "izlude", "payon", 161, 58, 1200 },
+	{ "izlude", "morocc", 156, 46, 1200 }, { "izlude", "aldebaran", 168, 112, 1800 },
+	{ "morocc", "prontera", 116, 72, 1200 }, { "morocc", "payon", 161, 58, 1200 },
+	{ "morocc", "alberta", 117, 56, 1800 }, { "morocc", "comodo", 209, 143, 1800 },
+	{ "morocc", "cmd_fild07", 127, 134, 1200 },
+	{ "umbala", "comodo", 209, 143, 1800 },
+	{ "payon", "prontera", 116, 72, 1200 }, { "payon", "alberta", 117, 56, 1200 },
+	{ "payon", "morocc", 156, 46, 1200 },
+	{ "yuno", "aldebaran", 168, 112, 1200 },
+};
+static const t_itemid AI_ITEM_KAFRA_TICKET = 7060; // Free Ticket for Kafra Transportation
+static const int32 AI_SERVICE_MAX = 2;             // Services per trip (a Warper, then a Kafra...)
 
 enum e_autoai_errand : uint8 {
 	ERRAND_NONE = 0,
@@ -826,6 +873,151 @@ static void autoai_goto(map_session_data& sd, s_autoai& ai, int16 m, int16 x, in
 		autoai_setpos(sd, ai, m, sd.status.save_point.x, sd.status.save_point.y);
 }
 
+/// Warp hops from every map to `to` (-1: no way), through the portals
+static std::vector<int32> autoai_hops_to(int16 to) {
+	autoai_graph_build();
+	std::vector<int32> dist(map_num, -1);
+	if (to < 0 || to >= map_num)
+		return dist;
+	std::vector<std::vector<int16>> back(map_num);
+	for (int32 m = 0; m < map_num; m++)
+		for (const auto& w : autoai_warps[m])
+			back[w.to_m].push_back(static_cast<int16>(m));
+	std::deque<int16> queue;
+	dist[to] = 0;
+	queue.push_back(to);
+	while (!queue.empty()) {
+		int16 m = queue.front();
+		queue.pop_front();
+		for (int16 from : back[m]) {
+			if (dist[from] >= 0)
+				continue;
+			dist[from] = dist[m] + 1;
+			queue.push_back(from);
+		}
+	}
+	return dist;
+}
+
+static bool autoai_is_kafra(const npc_data* nd);
+
+static bool autoai_is_warper(const npc_data* nd) {
+	return nd->subtype == NPCTYPE_SCRIPT && strncasecmp(nd->name, "warper", 6) == 0;
+}
+
+/// Picks a Warper or Kafra on the way when it saves map changes on the trip to ai.travel's map
+/// (to the hunting map itself if the Warper lists it, else the town or field nearest to it).
+/// Returns true when one was picked.
+static bool autoai_plan_service(map_session_data& sd, s_autoai& ai) {
+	s_autoai_travel& t = ai.travel;
+	if (t.svc_used >= AI_SERVICE_MAX || sd.m == t.m || t.m < 0)
+		return false;
+	std::vector<int32> here = autoai_map_hops(sd.m);
+	std::vector<int32> to = autoai_hops_to(t.m);
+	const int64 INF = INT64_MAX / 4;
+	// Costs in tenths of a map change; using a service counts a little more than a portal
+	int64 walk = to[sd.m] >= 0 ? static_cast<int64>(to[sd.m]) * 10 : INF;
+	int64 best = walk;
+	npc_data* best_nd = nullptr;
+	const s_autoai_dest* best_dest = nullptr;
+	const s_autoai_kafra_dest* best_kafra = nullptr;
+
+	// The Warper's best destination is the same at every Warper
+	const s_autoai_dest* warp_dest = nullptr;
+	int32 warp_left = -1;
+	for (const auto& d : ai_warper_dests) {
+		int16 dm = map_mapname2mapid(d.map);
+		if (dm < 0 || to[dm] < 0)
+			continue;
+		if (warp_left < 0 || to[dm] < warp_left) {
+			warp_left = to[dm];
+			warp_dest = &d;
+		}
+	}
+	bool ticket = pc_search_inventory(&sd, AI_ITEM_KAFRA_TICKET) >= 0;
+
+	for (int32 m = 0; m < map_num; m++) {
+		if (here[m] < 0)
+			continue;
+		map_data* mapdata = map_getmapdata(m);
+		if (mapdata == nullptr || mapdata->npc_num == 0)
+			continue;
+		int64 reach = static_cast<int64>(here[m]) * 10;
+		if (reach >= best)
+			continue;
+		for (int32 i = 0; i < mapdata->npc_num; i++) {
+			npc_data* nd = mapdata->npc[i];
+			if (!autoai_npc_visible(nd))
+				continue;
+			if (warp_dest != nullptr && autoai_is_warper(nd)) {
+				int64 cost = reach + 2 + static_cast<int64>(warp_left) * 10;
+				if (cost < best || (cost == best && best_nd != nullptr && distance_bl(&sd, nd) < distance_bl(&sd, best_nd))) {
+					best = cost;
+					best_nd = nd;
+					best_dest = warp_dest;
+					best_kafra = nullptr;
+				}
+			} else if (autoai_is_kafra(nd)) {
+				for (const auto& k : ai_kafra_dests) {
+					if (strcmp(k.from, mapdata->name) != 0)
+						continue;
+					int16 dm = map_mapname2mapid(k.to);
+					if (dm < 0 || to[dm] < 0 || (!ticket && sd.status.zeny < k.fee))
+						continue;
+					int64 cost = reach + 4 + static_cast<int64>(to[dm]) * 10;
+					if (cost < best) {
+						best = cost;
+						best_nd = nd;
+						best_dest = nullptr;
+						best_kafra = &k;
+					}
+				}
+			}
+		}
+	}
+	// Only when it saves at least one map change (or walking cannot get there)
+	if (best_nd == nullptr || (walk < INF && best > walk - 6))
+		return false;
+
+	t.svc_npc = best_nd->id;
+	if (best_kafra != nullptr) {
+		t.svc_m = map_mapname2mapid(best_kafra->to);
+		t.svc_x = best_kafra->x;
+		t.svc_y = best_kafra->y;
+		t.svc_fee = best_kafra->fee;
+	} else {
+		t.svc_m = map_mapname2mapid(best_dest->map);
+		t.svc_x = best_dest->x;
+		t.svc_y = best_dest->y;
+		t.svc_fee = 0;
+	}
+	char msg[CHAT_SIZE_MAX];
+	safesnprintf(msg, sizeof(msg), "AI: taking the %s in %s to %s.", best_kafra != nullptr ? "Kafra" : "Warper",
+		map_getmapdata(best_nd->m)->name, map_getmapdata(t.svc_m)->name);
+	autoai_message(sd, msg);
+	return true;
+}
+
+/// At the Warper / Kafra: pays (Kafra) and is sent on. False if it could not pay.
+static bool autoai_use_service(map_session_data& sd, s_autoai& ai) {
+	s_autoai_travel& t = ai.travel;
+	npc_data* nd = map_id2nd(t.svc_npc);
+	t.svc_npc = 0;
+	t.svc_used++;
+	if (t.svc_fee > 0) {
+		int16 idx = pc_search_inventory(&sd, AI_ITEM_KAFRA_TICKET);
+		if (idx >= 0)
+			pc_delitem(&sd, idx, 1, 0, 0, LOG_TYPE_NPC);
+		else if (sd.status.zeny < t.svc_fee || pc_payzeny(&sd, t.svc_fee, LOG_TYPE_NPC) != 0)
+			return false;
+	}
+	if (nd != nullptr)
+		unit_setdir(&sd, map_calc_dir(&sd, nd->x, nd->y));
+	clif_emotion(sd, ET_GO);
+	autoai_setpos(sd, ai, t.svc_m, t.svc_x, t.svc_y);
+	return true;
+}
+
 enum e_autoai_travel { TRAVEL_MOVING, TRAVEL_ARRIVED, TRAVEL_FAILED };
 
 static e_autoai_travel autoai_travel_tick(map_session_data& sd, s_autoai& ai, t_tick tick) {
@@ -839,7 +1031,23 @@ static e_autoai_travel autoai_travel_tick(map_session_data& sd, s_autoai& ai, t_
 		return TRAVEL_ARRIVED;
 	}
 
-	// Stuck: find a new path, then give up
+	// On the way to a Warper / Kafra
+	npc_data* svc = t.svc_npc ? map_id2nd(t.svc_npc) : nullptr;
+	if (t.svc_npc && (svc == nullptr || !autoai_npc_visible(svc))) {
+		t.svc_npc = 0; // Gone (script reloaded, hidden): plan again
+		t.path.clear();
+	} else if (svc != nullptr && sd.m == svc->m && distance_xy(sd.x, sd.y, svc->x, svc->y) <= 3
+		&& sd.ud.walktimer == INVALID_TIMER) {
+		if (!autoai_use_service(sd, ai)) {
+			autoai_message(sd, "AI: not enough zeny for the Kafra, walking instead.");
+			t.svc_used = AI_SERVICE_MAX;
+		}
+		t.path.clear();
+		t.fails = 0;
+		return TRAVEL_MOVING;
+	}
+
+	// Stuck: find a new path (without the service), then give up
 	if (sd.x != t.last_x || sd.y != t.last_y || sd.m != t.path_m) {
 		t.last_x = sd.x;
 		t.last_y = sd.y;
@@ -847,6 +1055,10 @@ static e_autoai_travel autoai_travel_tick(map_session_data& sd, s_autoai& ai, t_
 	} else if (DIFF_TICK(tick, t.moved_at) > AI_STUCK_TIME) {
 		t.moved_at = tick;
 		t.path.clear();
+		if (t.svc_npc && t.fails >= 2) {
+			t.svc_npc = 0; // Cannot get to it: walk
+			t.svc_used = AI_SERVICE_MAX;
+		}
 		if (++t.fails > AI_STUCK_MAX) {
 			t.active = false;
 			return TRAVEL_FAILED;
@@ -859,18 +1071,30 @@ static e_autoai_travel autoai_travel_tick(map_session_data& sd, s_autoai& ai, t_
 
 	if (t.path.empty() || t.path_m != sd.m) {
 		autoai_graph_build();
+		// A new map (or a new plan): is a Warper or Kafra quicker than the portals?
+		if (!t.svc_npc && sd.m != t.m)
+			autoai_plan_service(sd, ai);
+		svc = t.svc_npc ? map_id2nd(t.svc_npc) : nullptr;
+		int16 gm = svc != nullptr ? svc->m : t.m;
 		bool ok;
-		if (sd.m == t.m) {
-			int16 r = static_cast<int16>(t.range < 0 ? 9999 : std::max(t.range, 0));
-			ok = autoai_grid_path(sd.m, sd.x, sd.y, t.x, t.y, r, r, -1, t.path);
+		if (sd.m == gm) {
+			int16 gx = svc != nullptr ? svc->x : t.x, gy = svc != nullptr ? svc->y : t.y;
+			int16 r = static_cast<int16>(svc != nullptr ? 2 : (t.range < 0 ? 9999 : std::max(t.range, 0)));
+			ok = autoai_grid_path(sd.m, sd.x, sd.y, gx, gy, r, r, -1, t.path);
 		} else {
 			std::vector<int32> via;
 			std::vector<int32> hops = autoai_map_hops(sd.m, &via);
-			ok = hops[t.m] > 0 && via[t.m] >= 0;
+			ok = hops[gm] > 0 && via[gm] >= 0;
 			if (ok) {
-				const s_autoai_warp& w = autoai_warps[sd.m][via[t.m]];
-				ok = autoai_grid_path(sd.m, sd.x, sd.y, w.x, w.y, std::max<int16>(w.xs, 0), std::max<int16>(w.ys, 0), via[t.m], t.path);
+				const s_autoai_warp& w = autoai_warps[sd.m][via[gm]];
+				ok = autoai_grid_path(sd.m, sd.x, sd.y, w.x, w.y, std::max<int16>(w.xs, 0), std::max<int16>(w.ys, 0), via[gm], t.path);
 			}
+		}
+		if (!ok && svc != nullptr) {
+			// No way to the service: walk the portals instead
+			t.svc_npc = 0;
+			t.svc_used = AI_SERVICE_MAX;
+			return TRAVEL_MOVING;
 		}
 		if (!ok) {
 			t.active = false;
