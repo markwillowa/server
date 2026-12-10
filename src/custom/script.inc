@@ -18,20 +18,21 @@
 //	return 0;
 //}
 
-/// aistart "<roam|hunt|gather|pvp>"{,<char id>};
+/// aistart "<roam|hunt|gather|pvp>"{,<keep after logout: 1 (default)|0>{,<char id>}};
 /// Starts the auto-play AI on the player's current map. Returns 1 on success, 0 on failure (reason shown to the player).
 BUILDIN_FUNC(aistart)
 {
 	map_session_data* sd;
 	char error[CHAT_SIZE_MAX];
 
-	if (!script_charid2sd(3, sd)) {
+	if (!script_charid2sd(4, sd)) {
 		script_pushint(st, 0);
 		return SCRIPT_CMD_SUCCESS;
 	}
 
 	e_autoai_mode mode = autoai_mode_from_name(script_getstr(st, 2));
-	if (!autoai_start(*sd, mode, error, sizeof(error))) {
+	bool keep_offline = script_hasdata(st, 3) ? script_getnum(st, 3) != 0 : true;
+	if (!autoai_start(*sd, mode, keep_offline, error, sizeof(error))) {
 		clif_displaymessage(sd->fd, error);
 		script_pushint(st, 0);
 		return SCRIPT_CMD_SUCCESS;

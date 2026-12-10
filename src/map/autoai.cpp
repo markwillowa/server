@@ -20,6 +20,7 @@
 
 #include "battle.hpp"
 #include "clif.hpp"
+#include "itemdb.hpp"
 #include "map.hpp"
 #include "mob.hpp"
 #include "path.hpp"
@@ -44,12 +45,22 @@ static const t_tick AI_POTION_DELAY = 600;
 static const int32 AI_HP_POTION_PERCENT = 50;
 static const int32 AI_SP_POTION_PERCENT = 20;
 static const int32 AI_STOP_WEIGHT_PERCENT = 90;
+static const t_tick AI_SAVE_REST = 30000;        // How long to sit at the save point before going back
+static const int32 AI_RETURN_MIN = 5;            // @aireturn limits, in minutes
+static const int32 AI_RETURN_MAX = 1440;
 
 // Used best first
 static const t_itemid ai_hp_potions[] = { 547, 504, 546, 503, 545, 502, 501 }; // Condensed White, White, Condensed Yellow, Yellow, Condensed Red, Orange, Red
 static const t_itemid ai_sp_potions[] = { 505 }; // Blue Potion
 
 static const char* AI_SKILL_VAR = "AI_SKILLS$";
+// @aipotion settings. Item 0 = use the default list. Percent 0 = default, -1 = never drink.
+static const char* AI_HP_ITEM_VAR = "AI_HPPOT";
+static const char* AI_HP_PCT_VAR = "AI_HPPCT";
+static const char* AI_SP_ITEM_VAR = "AI_SPPOT";
+static const char* AI_SP_PCT_VAR = "AI_SPPCT";
+// @aireturn: minutes between trips to the save point, 0 = never
+static const char* AI_RETURN_VAR = "AI_RETURN";
 
 // --- State --------------------------------------------------------------------
 
@@ -62,6 +73,15 @@ struct s_autoai {
 	e_autoai_mode mode;
 	int16 m;
 	bool offline;
+	bool keep_offline; // Keep playing after the client disconnects
+	t_itemid hp_item, sp_item;
+	int32 hp_pct, sp_pct; // -1: never drink
+	// Return to save point
+	t_tick return_interval; // 0: never
+	t_tick next_return;
+	bool at_save;           // Resting at the save point
+	t_tick resume_at;
+	int16 home_x, home_y;   // Where the AI started, to warp back to
 	int32 target_id;
 	t_tick target_since;
 	int32 loot_id;
@@ -151,9 +171,18 @@ static void autoai_skill_save(map_session_data& sd, const std::vector<s_autoai_s
 		it->second.skills = list;
 }
 
+static void autoai_potion_load(map_session_data& sd, s_autoai& ai) {
+	ai.hp_item = static_cast<t_itemid>(pc_readglobalreg(&sd, add_str(AI_HP_ITEM_VAR)));
+	ai.sp_item = static_cast<t_itemid>(pc_readglobalreg(&sd, add_str(AI_SP_ITEM_VAR)));
+	int32 hp = static_cast<int32>(pc_readglobalreg(&sd, add_str(AI_HP_PCT_VAR)));
+	int32 sp = static_cast<int32>(pc_readglobalreg(&sd, add_str(AI_SP_PCT_VAR)));
+	ai.hp_pct = hp == 0 ? AI_HP_POTION_PERCENT : (hp < 0 ? -1 : hp);
+	ai.sp_pct = sp == 0 ? AI_SP_POTION_PERCENT : (sp < 0 ? -1 : sp);
+}
+
 // --- Start / stop -----------------------------------------------------------
 
-bool autoai_start(map_session_data& sd, e_autoai_mode mode, char* error, size_t error_len) {
+bool autoai_start(map_session_data& sd, e_autoai_mode mode, bool keep_offline, char* error, size_t error_len) {
 	auto fail = [&](const char* msg) { safestrncpy(error, msg, error_len); return false; };
 
 	if (mode == AIMODE_NONE)
@@ -176,6 +205,7 @@ bool autoai_start(map_session_data& sd, e_autoai_mode mode, char* error, size_t 
 	ai.mode = mode;
 	ai.m = sd.m;
 	ai.offline = false;
+	ai.keep_offline = keep_offline;
 	ai.target_id = 0;
 	ai.loot_id = 0;
 	t_tick tick = gettick();
@@ -183,6 +213,12 @@ bool autoai_start(map_session_data& sd, e_autoai_mode mode, char* error, size_t 
 	ai.ignore_since = tick;
 	ai.next_potion = tick;
 	ai.skills = autoai_skill_load(sd);
+	autoai_potion_load(sd, ai);
+	ai.return_interval = static_cast<t_tick>(cap_value(static_cast<int32>(pc_readglobalreg(&sd, add_str(AI_RETURN_VAR))), 0, AI_RETURN_MAX)) * 60000;
+	ai.next_return = tick + ai.return_interval;
+	ai.at_save = false;
+	ai.home_x = sd.x;
+	ai.home_y = sd.y;
 
 	autoai_db.emplace(sd.id, std::move(ai));
 
@@ -251,6 +287,12 @@ bool autoai_on_disconnect(map_session_data& sd) {
 
 	if (it == autoai_db.end() || !sd.state.active)
 		return false;
+
+	if (!it->second.keep_offline) {
+		// The player chose to stop at logout; map_quit forgets the AI.
+		autoai_db.erase(it);
+		return false;
+	}
 
 	it->second.offline = true;
 	// The autotrade flag lets the character live without a socket and makes a relogin kick it (chrif.cpp).
@@ -330,6 +372,121 @@ void autoai_skill_list(map_session_data& sd, int32 fd) {
 	}
 }
 
+// --- Potions (@aipotion) ----------------------------------------------------
+
+bool autoai_potion_set(map_session_data& sd, bool sp, t_itemid item, int32 percent, char* error, size_t error_len) {
+	if (item != 0) {
+		std::shared_ptr<item_data> id = item_db.find(item);
+		if (id == nullptr) {
+			safestrncpy(error, "Unknown item.", error_len);
+			return false;
+		}
+		if (id->type != IT_HEALING) {
+			safestrncpy(error, "That item is not a healing item.", error_len);
+			return false;
+		}
+	}
+	if (percent < -1 || percent > 99) {
+		safestrncpy(error, "Percent must be between 1 and 99.", error_len);
+		return false;
+	}
+
+	pc_setglobalreg(&sd, add_str(sp ? AI_SP_ITEM_VAR : AI_HP_ITEM_VAR), item);
+	pc_setglobalreg(&sd, add_str(sp ? AI_SP_PCT_VAR : AI_HP_PCT_VAR), percent);
+
+	auto it = autoai_db.find(sd.id);
+	if (it != autoai_db.end())
+		autoai_potion_load(sd, it->second);
+	return true;
+}
+
+void autoai_potion_show(map_session_data& sd, int32 fd) {
+	s_autoai ai = {};
+	char msg[CHAT_SIZE_MAX];
+
+	autoai_potion_load(sd, ai);
+
+	auto describe = [&](const char* label, t_itemid item, int32 pct, const char* fallback) {
+		if (pct < 0) {
+			safesnprintf(msg, sizeof(msg), "%s: off", label);
+		} else {
+			std::shared_ptr<item_data> id = item ? item_db.find(item) : nullptr;
+			safesnprintf(msg, sizeof(msg), "%s: %s below %d%%", label,
+				id ? id->ename.c_str() : fallback, pct);
+		}
+		clif_displaymessage(fd, msg);
+	};
+
+	clif_displaymessage(fd, "AI potion settings:");
+	describe("HP", ai.hp_item, ai.hp_pct, "best potion in your inventory (White > Yellow > Orange > Red)");
+	describe("SP", ai.sp_item, ai.sp_pct, "Blue Potion");
+}
+
+// --- Return to save point (@aireturn) ---------------------------------------
+
+bool autoai_return_set(map_session_data& sd, int32 minutes, char* error, size_t error_len) {
+	if (minutes != 0 && (minutes < AI_RETURN_MIN || minutes > AI_RETURN_MAX)) {
+		safesnprintf(error, error_len, "Minutes must be between %d and %d, or off.", AI_RETURN_MIN, AI_RETURN_MAX);
+		return false;
+	}
+	pc_setglobalreg(&sd, add_str(AI_RETURN_VAR), minutes);
+
+	auto it = autoai_db.find(sd.id);
+	if (it != autoai_db.end()) {
+		it->second.return_interval = static_cast<t_tick>(minutes) * 60000;
+		it->second.next_return = gettick() + it->second.return_interval;
+	}
+	return true;
+}
+
+int32 autoai_return_get(map_session_data& sd) {
+	return static_cast<int32>(pc_readglobalreg(&sd, add_str(AI_RETURN_VAR)));
+}
+
+/// Handles the trip to the save point and back. Returns true while it owns the turn.
+static bool autoai_save_trip(map_session_data& sd, s_autoai& ai, t_tick tick) {
+	if (ai.at_save) {
+		if (DIFF_TICK(tick, ai.resume_at) < 0) {
+			if (!pc_issit(&sd) && sd.ud.walktimer == INVALID_TIMER) {
+				pc_setsit(&sd);
+				skill_sit(&sd, true);
+				clif_sitting(sd);
+			}
+			return true;
+		}
+
+		// Back to where the AI started
+		if (pc_issit(&sd))
+			pc_setstand(&sd, true);
+		ai.at_save = false;
+		ai.next_return = tick + ai.return_interval;
+		ai.target_id = 0;
+		ai.loot_id = 0;
+		ai.last_engage = tick;
+		ai.ignored.clear();
+		pc_setpos(&sd, map_getmapdata(ai.m)->index, ai.home_x, ai.home_y, CLR_TELEPORT);
+		return true;
+	}
+
+	if (ai.return_interval <= 0 || DIFF_TICK(tick, ai.next_return) < 0)
+		return false;
+	// Finish the current fight first
+	if (ai.target_id != 0 && map_id2bl(ai.target_id) != nullptr && DIFF_TICK(tick, ai.next_return) < 60000)
+		return false;
+
+	unit_stop_attack(&sd);
+	unit_stop_walking(&sd, USW_FIXPOS);
+	if (pc_setpos_savepoint(sd, CLR_TELEPORT) != SETPOS_OK) {
+		// Cannot go there; try again next interval
+		ai.next_return = tick + ai.return_interval;
+		return false;
+	}
+	ai.at_save = true;
+	ai.resume_at = tick + AI_SAVE_REST;
+	autoai_message(sd, "AI: returning to your save point for a short rest.");
+	return true;
+}
+
 // --- Thinking ---------------------------------------------------------------
 
 /// Drinks potions when low. Returns true if one was used.
@@ -349,11 +506,11 @@ static bool autoai_potions(map_session_data& sd, s_autoai& ai, t_tick tick) {
 		return false;
 	};
 
-	if (st.max_hp > 0 && static_cast<int64>(st.hp) * 100 / st.max_hp < AI_HP_POTION_PERCENT
-		&& use_first(ai_hp_potions, ARRAYLENGTH(ai_hp_potions)))
+	if (ai.hp_pct > 0 && st.max_hp > 0 && static_cast<int64>(st.hp) * 100 / st.max_hp < ai.hp_pct
+		&& (ai.hp_item ? use_first(&ai.hp_item, 1) : use_first(ai_hp_potions, ARRAYLENGTH(ai_hp_potions))))
 		return true;
-	if (st.max_sp > 0 && static_cast<int64>(st.sp) * 100 / st.max_sp < AI_SP_POTION_PERCENT
-		&& use_first(ai_sp_potions, ARRAYLENGTH(ai_sp_potions)))
+	if (ai.sp_pct > 0 && st.max_sp > 0 && static_cast<int64>(st.sp) * 100 / st.max_sp < ai.sp_pct
+		&& (ai.sp_item ? use_first(&ai.sp_item, 1) : use_first(ai_sp_potions, ARRAYLENGTH(ai_sp_potions))))
 		return true;
 	return false;
 }
@@ -580,6 +737,10 @@ static void autoai_think(map_session_data& sd, s_autoai& ai, t_tick tick) {
 		autoai_stop(sd, "you died");
 		return;
 	}
+	if (ai.at_save) {
+		autoai_save_trip(sd, ai, tick);
+		return;
+	}
 	if (sd.m != ai.m) {
 		autoai_stop(sd, "you left the map");
 		return;
@@ -597,6 +758,8 @@ static void autoai_think(map_session_data& sd, s_autoai& ai, t_tick tick) {
 	if (sd.npc_id || sd.state.trading || sd.state.storage_flag || sd.chatID || sd.state.vending)
 		return;
 	if (sd.ud.skilltimer != INVALID_TIMER)
+		return;
+	if (autoai_save_trip(sd, ai, tick))
 		return;
 	if (pc_issit(&sd))
 		pc_setstand(&sd, true);

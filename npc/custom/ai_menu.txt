@@ -2,12 +2,17 @@
 //= Auto AI menu (@aistart)
 //===== Description: =========================================
 //= Opened by @aistart with no arguments. The player picks
-//= what the AI should do and on which map, gets warped there
-//= and the AI starts. Stop it with @aistop.
+//= what the AI should do, whether it keeps playing after
+//= logout, how often it rests at the save point (AI_RETURN,
+//= same as @aireturn), and where: the current map, any field or dungeon
+//= (same list and landing spots as the Warper), or a PvP map.
+//= Then the player is warped there and the AI starts.
+//= Stop it with @aistop.
 //=
-//= Edit the map lists in OnInit. A mode with an empty list
-//= only offers "current map".
-//= Script commands used: aistart "<mode>", aimode().
+//= Field/dungeon lists were generated from npc/custom/warper.txt
+//= (Renewal; Pre-RE-only maps left out). Maps this server does not
+//= load are hidden automatically.
+//= Script commands used: aistart "<mode>",<keep>; aimode().
 //============================================================
 
 -	script	AI_Menu	-1,{
@@ -20,46 +25,194 @@ OnAIMenu:
 	}
 	mes "[Auto AI]";
 	mes "What should your character do?";
-	mes "It keeps going after you log out, until you use ^0000FF@aistop^000000.";
 	.@m = select("Roam around:Hunt monsters:Gather herbs & mushrooms:PvP:Cancel");
 	if (.@m == 5)
 		close;
-
 	setarray .@modes$, "", "roam", "hunt", "gather", "pvp";
 	.@mode$ = .@modes$[.@m];
 
-	.@n = getarraysize(getd(".maps_" + .@mode$ + "$"));
-	if (.@n)
-		copyarray .@maps$[0], getd(".maps_" + .@mode$ + "$[0]"), .@n;
+	next;
+	mes "[Auto AI]";
+	mes "What happens when you log out?";
+	.@keep = (select("Keep playing after I log out:Stop when I log out:Cancel"));
+	if (.@keep == 3)
+		close;
+	.@keep = (.@keep == 1);
 
-	.@menu$ = "Stay on this map (" + strcharinfo(3) + ")";
-	for (.@i = 0; .@i < .@n; .@i++)
-		.@menu$ += ":" + .@maps$[.@i];
-	.@menu$ += ":Cancel";
+	next;
+	mes "[Auto AI]";
+	mes "Go back to your save point to rest now and then?";
+	mes "It rests 30 seconds, then returns here and continues.";
+	mes "(Change later with ^0000FF@aireturn^000000.)";
+	setarray .@ret, 0, 15, 30, 60;
+	.@r = select("Never:Every 15 minutes:Every 30 minutes:Every 1 hour:Keep my setting (" + (AI_RETURN ? AI_RETURN + " min" : "never") + "):Cancel");
+	if (.@r == 6)
+		close;
+	if (.@r < 5)
+		AI_RETURN = .@ret[.@r - 1];
 
 	next;
 	mes "[Auto AI]";
 	mes "Where?";
-	.@s = select(.@menu$) - 1;
-	if (.@s == .@n + 1)
-		close;
+	.@here$ = "Stay on this map (" + strcharinfo(3) + ")";
 
-	if (.@mode$ == "pvp" && .@s == 0 && !getmapflag(strcharinfo(3), MF_PVP) && !getmapflag(strcharinfo(3), MF_GVG) && !getmapflag(strcharinfo(3), MF_BATTLEGROUND)) {
-		mes "PvP mode only works on a PvP map.";
-		close;
+	if (.@mode$ == "pvp") {
+		.@menu$ = .@here$;
+		for (.@i = 0; .@i < getarraysize(.pvp$); .@i++)
+			.@menu$ += ":" + .pvp$[.@i];
+		.@s = select(.@menu$ + ":Cancel") - 1;
+		if (.@s == getarraysize(.pvp$) + 1)
+			close;
+		if (.@s == 0) {
+			if (!getmapflag(strcharinfo(3), MF_PVP) && !getmapflag(strcharinfo(3), MF_GVG) && !getmapflag(strcharinfo(3), MF_BATTLEGROUND)) {
+				mes "PvP mode only works on a PvP map.";
+				close;
+			}
+		} else {
+			.@map$ = .pvp$[.@s - 1];
+		}
+	} else {
+		.@where = select(.@here$ + ":Fields:Dungeons:Cancel");
+		if (.@where == 4)
+			close;
+		if (.@where > 1) {
+			.@kind$ = (.@where == 2) ? "f" : "d";
+
+			// Region
+			.@menu$ = "";
+			.@n = 0;
+			for (.@i = 0; .@i < getarraysize(.region_kind$); .@i++) {
+				if (.region_kind$[.@i] != .@kind$)
+					continue;
+				.@idx[.@n] = .@i;
+				.@menu$ += .region_name$[.@i] + ":";
+				.@n++;
+			}
+			next;
+			mes "[Auto AI]";
+			mes "Which area?";
+			.@r = select(.@menu$ + "Cancel") - 1;
+			if (.@r == .@n)
+				close;
+			.@r = .@idx[.@r];
+
+			// Map inside the region: "map:x:y:label|..."
+			explode(.@entries$, .region_maps$[.@r], "|");
+			.@menu$ = "";
+			for (.@i = 0; .@i < getarraysize(.@entries$); .@i++) {
+				explode(.@part$, .@entries$[.@i], ":");
+				.@menu$ += .@part$[3] + ":";
+			}
+			next;
+			mes "[Auto AI]";
+			mes .region_name$[.@r];
+			.@s = select(.@menu$ + "Cancel") - 1;
+			if (.@s == getarraysize(.@entries$))
+				close;
+			explode(.@part$, .@entries$[.@s], ":");
+			.@map$ = .@part$[0];
+			.@x = atoi(.@part$[1]);
+			.@y = atoi(.@part$[2]);
+		}
 	}
 
 	close2;
-	if (.@s > 0)
-		warp .@maps$[.@s - 1], 0, 0;
-	if (aistart(.@mode$))
-		dispbottom "AI started: " + .@mode$ + ". Use @aistop to stop, @aiskill to set skills.";
+	if (.@map$ != "")
+		warp .@map$, .@x, .@y;
+	if (aistart(.@mode$, .@keep))
+		dispbottom "AI started: " + .@mode$ + (.@keep ? " (keeps playing after logout)" : " (stops at logout)") + ". @aistop to stop, @aiskill / @aipotion to set it up.";
 	end;
 
 OnInit:
-	setarray .maps_roam$,   "prt_fild08", "pay_fild04", "moc_fild12", "gef_fild07";
-	setarray .maps_hunt$,   "prt_fild08", "pay_fild04", "moc_fild17", "gef_fild10", "prt_sewb1", "pay_dun00", "orcsdun01";
-	setarray .maps_gather$, "prt_fild01", "prt_fild05", "pay_fild08", "moc_fild01", "gef_fild04", "mjolnir_01";
-	setarray .maps_pvp$,    "pvp_y_1-1", "pvp_y_2-1", "pvp_y_3-1", "aegis_pvp";
+	// PvP maps offered in PvP mode
+	setarray .pvp$, "pvp_y_1-1", "pvp_y_2-1", "pvp_y_3-1", "aegis_pvp";
+
+	// kind ("f" field / "d" dungeon), region name, "map:x:y:label|..."
+	.@i = 0;
+	setarray .@k$[.@i], "f"; .@r$[.@i] = "Amatsu Fields"; .@m$[.@i] = "ama_fild01:190:197:Amatsu Field 1"; .@i++;
+	setarray .@k$[.@i], "f"; .@r$[.@i] = "Ayothaya Fields"; .@m$[.@i] = "ayo_fild01:173:134:Ayothaya Field 1|ayo_fild02:212:150:Ayothaya Field 2"; .@i++;
+	setarray .@k$[.@i], "f"; .@r$[.@i] = "Brasilis Fields"; .@m$[.@i] = "bra_fild01:74:32:Brasilis Field 1"; .@i++;
+	setarray .@k$[.@i], "f"; .@r$[.@i] = "Comodo Fields"; .@m$[.@i] = "cmd_fild01:180:178:Comodo Field 1|cmd_fild02:231:160:Comodo Field 2|cmd_fild03:191:172:Comodo Field 3|cmd_fild04:228:194:Comodo Field 4|cmd_fild06:190:223:Comodo Field 6|cmd_fild07:234:177:Comodo Field 7|cmd_fild08:194:175:Comodo Field 8|cmd_fild09:172:172:Comodo Field 9"; .@i++;
+	setarray .@k$[.@i], "f"; .@r$[.@i] = "Einbroch Fields"; .@m$[.@i] = "ein_fild01:142:225:Einbroch Field 1|ein_fild03:187:228:Einbroch Field 3|ein_fild04:185:173:Einbroch Field 4|ein_fild05:216:173:Einbroch Field 5|ein_fild06:195:148:Einbroch Field 6|ein_fild07:272:220:Einbroch Field 7|ein_fild08:173:214:Einbroch Field 8|ein_fild09:207:174:Einbroch Field 9"; .@i++;
+	setarray .@k$[.@i], "f"; .@r$[.@i] = "Geffen Fields"; .@m$[.@i] = "gef_fild00:46:199:Geffen Field 0|gef_fild01:213:204:Geffen Field 1|gef_fild02:195:212:Geffen Field 2|gef_fild03:257:192:Geffen Field 3|gef_fild04:188:171:Geffen Field 4|gef_fild05:166:263:Geffen Field 5|gef_fild06:248:158:Geffen Field 6|gef_fild07:195:191:Geffen Field 7|gef_fild08:186:183:Geffen Field 8|gef_fild09:221:117:Geffen Field 9|gef_fild10:178:218:Geffen Field 10|gef_fild11:136:328:Geffen Field 11|gef_fild13:235:235:Geffen Field 13"; .@i++;
+	setarray .@k$[.@i], "f"; .@r$[.@i] = "Hugel Fields"; .@m$[.@i] = "hu_fild01:268:101:Hugel Field 1|hu_fild02:222:193:Hugel Field 2|hu_fild04:252:189:Hugel Field 4|hu_fild05:196:106:Hugel Field 5|hu_fild06:216:220:Hugel Field 6"; .@i++;
+	setarray .@k$[.@i], "f"; .@r$[.@i] = "Juno Fields"; .@m$[.@i] = "yuno_fild01:189:224:Juno Field 1|yuno_fild02:192:207:Juno Field 2|yuno_fild03:221:157:Juno Field 3|yuno_fild04:226:199:Juno Field 4|yuno_fild06:187:232:Juno Field 6|yuno_fild07:231:174:Juno Field 7|yuno_fild08:196:203:Juno Field 8|yuno_fild09:183:214:Juno Field 9|yuno_fild11:195:226:Juno Field 11|yuno_fild12:210:304:Juno Field 12"; .@i++;
+	setarray .@k$[.@i], "f"; .@r$[.@i] = "Kunlun Fields"; .@m$[.@i] = "gon_fild01:220:227:Kunlun Field 1"; .@i++;
+	setarray .@k$[.@i], "f"; .@r$[.@i] = "Lighthalzen Fields"; .@m$[.@i] = "lhz_fild01:240:179:Lighthalzen Field 1|lhz_fild02:185:235:Lighthalzen Field 2|lhz_fild03:240:226:Lighthalzen Field 3"; .@i++;
+	setarray .@k$[.@i], "f"; .@r$[.@i] = "Luoyang Field"; .@m$[.@i] = "lou_fild01:229:187:Luoyang Field 1"; .@i++;
+	setarray .@k$[.@i], "f"; .@r$[.@i] = "Lutie Field"; .@m$[.@i] = "xmas_fild01:115:145:Lutie Field 1"; .@i++;
+	setarray .@k$[.@i], "f"; .@r$[.@i] = "Manuk Fields"; .@m$[.@i] = "man_fild01:35:236:Manuk Field 1|man_fild02:35:262:Manuk Field 2|man_fild03:84:365:Manuk Field 3"; .@i++;
+	setarray .@k$[.@i], "f"; .@r$[.@i] = "Mjolnir Fields"; .@m$[.@i] = "mjolnir_01:204:120:Mjolnir Field 1|mjolnir_02:175:193:Mjolnir Field 2|mjolnir_03:208:213:Mjolnir Field 3|mjolnir_04:179:180:Mjolnir Field 4|mjolnir_05:181:240:Mjolnir Field 5|mjolnir_06:195:270:Mjolnir Field 6|mjolnir_07:235:202:Mjolnir Field 7|mjolnir_08:188:215:Mjolnir Field 8|mjolnir_09:205:144:Mjolnir Field 9|mjolnir_10:245:223:Mjolnir Field 10|mjolnir_11:180:206:Mjolnir Field 11|mjolnir_12:196:208:Mjolnir Field 12"; .@i++;
+	setarray .@k$[.@i], "f"; .@r$[.@i] = "Moscovia Fields"; .@m$[.@i] = "mosk_fild01:82:104:Moscovia Field 1|mosk_fild02:131:147:Moscovia Field 2"; .@i++;
+	setarray .@k$[.@i], "f"; .@r$[.@i] = "Niflheim Fields"; .@m$[.@i] = "nif_fild01:215:229:Niflheim Field 1|nif_fild02:167:234:Niflheim Field 2"; .@i++;
+	setarray .@k$[.@i], "f"; .@r$[.@i] = "Payon Forests"; .@m$[.@i] = "pay_fild01:158:206:Payon Forest 1|pay_fild02:151:219:Payon Forest 2|pay_fild03:205:148:Payon Forest 3|pay_fild04:186:247:Payon Forest 4|pay_fild06:193:235:Payon Forest 6|pay_fild07:200:177:Payon Forest 7|pay_fild08:137:189:Payon Forest 8|pay_fild09:201:224:Payon Forest 9|pay_fild10:160:205:Payon Forest 10"; .@i++;
+	setarray .@k$[.@i], "f"; .@r$[.@i] = "Prontera Fields"; .@m$[.@i] = "prt_fild00:208:227:Prontera Field 0|prt_fild01:190:206:Prontera Field 1|prt_fild02:240:206:Prontera Field 2|prt_fild03:190:143:Prontera Field 3|prt_fild04:307:252:Prontera Field 4|prt_fild05:239:213:Prontera Field 5|prt_fild06:185:188:Prontera Field 6|prt_fild07:193:194:Prontera Field 7|prt_fild08:187:218:Prontera Field 8|prt_fild09:210:183:Prontera Field 9|prt_fild10:195:149:Prontera Field 10|prt_fild11:198:164:Prontera Field 11"; .@i++;
+	setarray .@k$[.@i], "f"; .@r$[.@i] = "Rachel Fields"; .@m$[.@i] = "ra_fild01:192:162:Rachel Field 1|ra_fild03:202:206:Rachel Field 3|ra_fild04:202:208:Rachel Field 4|ra_fild05:225:202:Rachel Field 5|ra_fild06:202:214:Rachel Field 6|ra_fild08:217:201:Rachel Field 8|ra_fild12:175:200:Rachel Field 12"; .@i++;
+	setarray .@k$[.@i], "f"; .@r$[.@i] = "Sograt Deserts"; .@m$[.@i] = "moc_fild01:219:205:Sograt Desert 1|moc_fild02:177:206:Sograt Desert 2|moc_fild03:194:182:Sograt Desert 3|moc_fild04:146:297:Sograt Desert 4|moc_fild05:204:197:Sograt Desert 5|moc_fild06:275:302:Sograt Desert 6|moc_fild07:224:170:Sograt Desert 7|moc_fild08:139:123:Sograt Desert 8|moc_fild09:101:110:Sograt Desert 9|moc_fild10:341:39:Sograt Desert 10|moc_fild11:198:216:Sograt Desert 11|moc_fild12:156:187:Sograt Desert 12|moc_fild13:185:263:Sograt Desert 13|moc_fild14:223:222:Sograt Desert 14|moc_fild15:170:257:Sograt Desert 15|moc_fild16:206:228:Sograt Desert 16|moc_fild17:208:238:Sograt Desert 17|moc_fild18:209:223:Sograt Desert 18|moc_fild19:85:97:Sograt Desert 19"; .@i++;
+	setarray .@k$[.@i], "f"; .@r$[.@i] = "Splendide Fields"; .@m$[.@i] = "spl_fild01:175:186:Splendide Field 1|spl_fild02:236:184:Splendide Field 2|spl_fild03:188:204:Splendide Field 3"; .@i++;
+	setarray .@k$[.@i], "f"; .@r$[.@i] = "Umbala Fields"; .@m$[.@i] = "um_fild01:217:206:Umbala Field 1|um_fild02:223:221:Umbala Field 2|um_fild03:237:215:Umbala Field 3|um_fild04:202:197:Umbala Field 4"; .@i++;
+	setarray .@k$[.@i], "f"; .@r$[.@i] = "Veins Fields"; .@m$[.@i] = "ve_fild01:186:175:Veins Field 1|ve_fild02:196:370:Veins Field 2|ve_fild03:222:45:Veins Field 3|ve_fild04:51:250:Veins Field 4|ve_fild06:150:223:Veins Field 6|ve_fild07:149:307:Veins Field 7"; .@i++;
+	setarray .@k$[.@i], "d"; .@r$[.@i] = "Abyss Lakes"; .@m$[.@i] = "abyss_01:261:272:Abyss Lakes 1|abyss_02:275:270:Abyss Lakes 2|abyss_03:116:27:Abyss Lakes 3"; .@i++;
+	setarray .@k$[.@i], "d"; .@r$[.@i] = "Amatsu Dungeon"; .@m$[.@i] = "ama_dun01:228:11:Amatsu Dungeon 1|ama_dun02:34:41:Amatsu Dungeon 2|ama_dun03:119:14:Amatsu Dungeon 3"; .@i++;
+	setarray .@k$[.@i], "d"; .@r$[.@i] = "Anthell"; .@m$[.@i] = "anthell01:35:262:Anthell 1|anthell02:168:170:Anthell 2"; .@i++;
+	setarray .@k$[.@i], "d"; .@r$[.@i] = "Ayothaya Dungeon"; .@m$[.@i] = "ayo_dun01:275:19:Ancient Shrine Maze|ayo_dun02:24:26:Inside Ancient Shrine"; .@i++;
+	setarray .@k$[.@i], "d"; .@r$[.@i] = "Beach Dungeon"; .@m$[.@i] = "beach_dun:266:67:Beach Dungeon 1|beach_dun2:255:244:Beach Dungeon 2|beach_dun3:23:260:Beach Dungeon 3"; .@i++;
+	setarray .@k$[.@i], "d"; .@r$[.@i] = "Bio Labs"; .@m$[.@i] = "lhz_dun01:150:288:Bio Lab 1|lhz_dun02:150:18:Bio Lab 2|lhz_dun03:140:134:Bio Lab 3"; .@i++;
+	setarray .@k$[.@i], "d"; .@r$[.@i] = "Brasilis Dungeon"; .@m$[.@i] = "bra_dun01:87:47:Brasilis Dungeon 1|bra_dun02:262:262:Brasilis Dungeon 2"; .@i++;
+	setarray .@k$[.@i], "d"; .@r$[.@i] = "Byalan Dungeon"; .@m$[.@i] = "iz_dun00:168:168:Byalan Dungeon 1|iz_dun01:253:252:Byalan Dungeon 2|iz_dun02:236:204:Byalan Dungeon 3|iz_dun03:32:63:Byalan Dungeon 4|iz_dun04:26:27:Byalan Dungeon 5"; .@i++;
+	setarray .@k$[.@i], "d"; .@r$[.@i] = "Clock Tower"; .@m$[.@i] = "c_tower1:199:159:Clock Tower 1|c_tower2:148:283:Clock Tower 2|c_tower3:65:147:Clock Tower 3|c_tower4:56:155:Clock Tower 4|alde_dun01:297:25:Basement 1|alde_dun02:127:169:Basement 2|alde_dun03:277:178:Basement 3|alde_dun04:268:74:Basement 4"; .@i++;
+	setarray .@k$[.@i], "d"; .@r$[.@i] = "Coal Mines"; .@m$[.@i] = "mjo_dun01:52:17:Coal Mines 1|mjo_dun02:381:343:Coal Mines 2|mjo_dun03:302:262:Coal Mines 3"; .@i++;
+	setarray .@k$[.@i], "d"; .@r$[.@i] = "Culvert"; .@m$[.@i] = "prt_sewb1:131:247:Culvert 1|prt_sewb2:19:19:Culvert 2|prt_sewb3:180:169:Culvert 3|prt_sewb4:100:92:Culvert 4"; .@i++;
+	setarray .@k$[.@i], "d"; .@r$[.@i] = "Cursed Abbey"; .@m$[.@i] = "abbey01:51:14:Cursed Abbey 1|abbey02:150:11:Cursed Abbey 2|abbey03:120:10:Cursed Abbey 3"; .@i++;
+	setarray .@k$[.@i], "d"; .@r$[.@i] = "Einbroch Dungeon"; .@m$[.@i] = "ein_dun01:22:14:Einbroch Dungeon 1|ein_dun02:292:290:Einbroch Dungeon 2"; .@i++;
+	setarray .@k$[.@i], "d"; .@r$[.@i] = "Gefenia"; .@m$[.@i] = "gefenia01:40:103:Gefenia 1|gefenia02:203:34:Gefenia 2|gefenia03:266:168:Gefenia 3|gefenia04:130:272:Gefenia 4"; .@i++;
+	setarray .@k$[.@i], "d"; .@r$[.@i] = "Geffen Dungeon"; .@m$[.@i] = "gef_dun00:104:99:Geffen Dungeon 1|gef_dun01:115:236:Geffen Dungeon 2|gef_dun02:106:132:Geffen Dungeon 3|gef_dun03:203:200:Geffen Dungeon 4"; .@i++;
+	setarray .@k$[.@i], "d"; .@r$[.@i] = "Glast Heim"; .@m$[.@i] = "glast_01:370:304:Entrance|gl_cas01:199:29:Castle 1|gl_cas02:104:25:Castle 2|gl_knt01:150:15:Chivalry 1|gl_knt02:157:287:Chivalry 2|gl_chyard:147:15:Churchyard|gl_sew01:258:255:Culvert 1|gl_sew02:108:291:Culvert 2|gl_sew03:171:283:Culvert 3|gl_sew04:68:277:Culvert 4|gl_church:156:7:St. Abbey|gl_step:12:7:Staircase Dungeon|gl_dun01:133:271:Underground Cave 1|gl_dun02:224:274:Underground Cave 2|gl_prison:14:70:Underground Prison 1|gl_prison1:150:14:Underground Prison 2"; .@i++;
+	setarray .@k$[.@i], "d"; .@r$[.@i] = "Hidden Dungeon"; .@m$[.@i] = "prt_maze01:99:31:Hidden Dungeon 1|prt_maze02:93:20:Hidden Dungeon 2|prt_maze03:182:88:Hidden Dungeon 3"; .@i++;
+	setarray .@k$[.@i], "d"; .@r$[.@i] = "Ice Dungeon"; .@m$[.@i] = "ice_dun01:157:14:Ice Dungeon 1|ice_dun02:151:155:Ice Dungeon 2|ice_dun03:149:22:Ice Dungeon 3|ice_dun04:33:158:Ice Dungeon 4"; .@i++;
+	setarray .@k$[.@i], "d"; .@r$[.@i] = "Juperos"; .@m$[.@i] = "jupe_cave:140:51:Entrance|juperos_01:53:247:Juperos 1|juperos_02:37:63:Juperos 2|jupe_core:150:285:Core"; .@i++;
+	setarray .@k$[.@i], "d"; .@r$[.@i] = "Kiel Dungeon"; .@m$[.@i] = "kh_dun01:28:226:Kiel Dungeon 1|kh_dun02:41:198:Kiel Dungeon 2"; .@i++;
+	setarray .@k$[.@i], "d"; .@r$[.@i] = "Kunlun Dungeon"; .@m$[.@i] = "gon_dun01:153:53:Kunlun Dungeon 1|gon_dun02:28:113:Kunlun Dungeon 2|gon_dun03:68:16:Kunlun Dungeon 3"; .@i++;
+	setarray .@k$[.@i], "d"; .@r$[.@i] = "Luoyang Dungeon"; .@m$[.@i] = "lou_dun01:218:196:The Royal Tomb|lou_dun02:282:20:Inside the Royal Tomb|lou_dun03:165:38:Suei Long Gon"; .@i++;
+	setarray .@k$[.@i], "d"; .@r$[.@i] = "Magma Dungeon"; .@m$[.@i] = "mag_dun01:126:68:Magma Dungeon 1|mag_dun02:47:30:Magma Dungeon 2"; .@i++;
+	setarray .@k$[.@i], "d"; .@r$[.@i] = "Moscovia Dungeon"; .@m$[.@i] = "mosk_dun01:189:48:Moscovia Dungeon 1|mosk_dun02:165:30:Moscovia Dungeon 2|mosk_dun03:32:135:Moscovia Dungeon 3"; .@i++;
+	setarray .@k$[.@i], "d"; .@r$[.@i] = "Nidhogg's Dungeon"; .@m$[.@i] = "nyd_dun01:61:239:Nidhogg's Dungeon 1|nyd_dun02:60:271:Nidhogg's Dungeon 2"; .@i++;
+	setarray .@k$[.@i], "d"; .@r$[.@i] = "Odin Temple"; .@m$[.@i] = "odin_tem01:298:167:Odin Temple 1|odin_tem02:224:149:Odin Temple 2|odin_tem03:266:280:Odin Temple 3"; .@i++;
+	setarray .@k$[.@i], "d"; .@r$[.@i] = "Orc Dungeon"; .@m$[.@i] = "orcsdun01:32:170:Orc Dungeon 1|orcsdun02:21:185:Orc Dungeon 2"; .@i++;
+	setarray .@k$[.@i], "d"; .@r$[.@i] = "Payon Dungeon"; .@m$[.@i] = "pay_dun00:21:183:Payon Dungeon 1|pay_dun01:19:33:Payon Dungeon 2|pay_dun02:19:63:Payon Dungeon 3|pay_dun03:155:159:Payon Dungeon 4|pay_dun04:201:204:Payon Dungeon 5"; .@i++;
+	setarray .@k$[.@i], "d"; .@r$[.@i] = "Pyramids"; .@m$[.@i] = "moc_pryd01:192:9:Pyramids 1|moc_pryd02:10:192:Pyramids 2|moc_pryd03:100:92:Pyramids 3|moc_pryd04:181:11:Pyramids 4|moc_pryd05:94:96:Basement 1|moc_pryd06:192:8:Basement 2"; .@i++;
+	setarray .@k$[.@i], "d"; .@r$[.@i] = "Rachel Sanctuary"; .@m$[.@i] = "ra_san01:140:11:Rachel Sanctuary 1|ra_san02:32:21:Rachel Sanctuary 2|ra_san03:8:149:Rachel Sanctuary 3|ra_san04:204:218:Rachel Sanctuary 4|ra_san05:150:9:Rachel Sanctuary 5"; .@i++;
+	setarray .@k$[.@i], "d"; .@r$[.@i] = "Sphinx"; .@m$[.@i] = "in_sphinx1:288:9:Sphinx 1|in_sphinx2:149:81:Sphinx 2|in_sphinx3:210:54:Sphinx 3|in_sphinx4:10:222:Sphinx 4|in_sphinx5:100:99:Sphinx 5"; .@i++;
+	setarray .@k$[.@i], "d"; .@r$[.@i] = "Sunken Ship"; .@m$[.@i] = "treasure01:69:24:Sunken Ship 1|treasure02:102:27:Sunken Ship 2"; .@i++;
+	setarray .@k$[.@i], "d"; .@r$[.@i] = "Thanatos Tower"; .@m$[.@i] = "tha_t01:150:39:Thanatos Tower 1|tha_t02:150:136:Thanatos Tower 2|tha_t03:220:158:Thanatos Tower 3|tha_t04:59:143:Thanatos Tower 4|tha_t05:62:11:Thanatos Tower 5|tha_t06:89:221:Thanatos Tower 6|tha_t07:35:166:Thanatos Tower 7|tha_t08:93:148:Thanatos Tower 8|tha_t09:29:107:Thanatos Tower 9|tha_t10:159:138:Thanatos Tower 10|tha_t11:19:20:Thanatos Tower 11|tha_t12:130:52:Thanatos Tower 12"; .@i++;
+	setarray .@k$[.@i], "d"; .@r$[.@i] = "Thor Volcano"; .@m$[.@i] = "thor_v01:21:228:Thor Volcano 1|thor_v02:75:205:Thor Volcano 2|thor_v03:34:272:Thor Volcano 3"; .@i++;
+	setarray .@k$[.@i], "d"; .@r$[.@i] = "Toy Factory"; .@m$[.@i] = "xmas_dun01:205:15:Toy Factory 1|xmas_dun02:129:133:Toy Factory 2"; .@i++;
+	setarray .@k$[.@i], "d"; .@r$[.@i] = "Turtle Dungeon"; .@m$[.@i] = "tur_dun01:154:49:Entrance|tur_dun02:148:261:Turtle Dungeon 1|tur_dun03:132:189:Turtle Dungeon 2|tur_dun04:100:192:Turtle Dungeon 3"; .@i++;
+	setarray .@k$[.@i], "d"; .@r$[.@i] = "Umbala Dungeon"; .@m$[.@i] = "yggdrasil01:204:78:Hvergermil's Fountain"; .@i++;
+
+	// Keep only maps this server has loaded
+	deletearray .region_kind$;
+	deletearray .region_name$;
+	deletearray .region_maps$;
+	for (.@i = 0; .@i < getarraysize(.@k$); .@i++) {
+		explode(.@entries$, .@m$[.@i], "|");
+		.@keep$ = "";
+		for (.@j = 0; .@j < getarraysize(.@entries$); .@j++) {
+			explode(.@part$, .@entries$[.@j], ":");
+			if (getmapusers(.@part$[0]) < 0)
+				continue;
+			.@keep$ += ((.@keep$ == "") ? "" : "|") + .@entries$[.@j];
+		}
+		deletearray .@entries$;
+		if (.@keep$ == "")
+			continue;
+		.@n = getarraysize(.region_kind$);
+		.region_kind$[.@n] = .@k$[.@i];
+		.region_name$[.@n] = .@r$[.@i];
+		.region_maps$[.@n] = .@keep$;
+	}
+	for (.@i = getarraysize(.pvp$) - 1; .@i >= 0; .@i--)
+		if (getmapusers(.pvp$[.@i]) < 0)
+			deletearray .pvp$[.@i], 1;
 	end;
 }
