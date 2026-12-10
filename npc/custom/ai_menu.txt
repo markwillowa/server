@@ -1,0 +1,65 @@
+//===== rAthena Script =======================================
+//= Auto AI menu (@aistart)
+//===== Description: =========================================
+//= Opened by @aistart with no arguments. The player picks
+//= what the AI should do and on which map, gets warped there
+//= and the AI starts. Stop it with @aistop.
+//=
+//= Edit the map lists in OnInit. A mode with an empty list
+//= only offers "current map".
+//= Script commands used: aistart "<mode>", aimode().
+//============================================================
+
+-	script	AI_Menu	-1,{
+	end;
+
+OnAIMenu:
+	if (aimode() != "none") {
+		dispbottom "Your AI is already running (" + aimode() + "). Use @aistop first.";
+		end;
+	}
+	mes "[Auto AI]";
+	mes "What should your character do?";
+	mes "It keeps going after you log out, until you use ^0000FF@aistop^000000.";
+	.@m = select("Roam around:Hunt monsters:Gather herbs & mushrooms:PvP:Cancel");
+	if (.@m == 5)
+		close;
+
+	setarray .@modes$, "", "roam", "hunt", "gather", "pvp";
+	.@mode$ = .@modes$[.@m];
+
+	.@n = getarraysize(getd(".maps_" + .@mode$ + "$"));
+	if (.@n)
+		copyarray .@maps$[0], getd(".maps_" + .@mode$ + "$[0]"), .@n;
+
+	.@menu$ = "Stay on this map (" + strcharinfo(3) + ")";
+	for (.@i = 0; .@i < .@n; .@i++)
+		.@menu$ += ":" + .@maps$[.@i];
+	.@menu$ += ":Cancel";
+
+	next;
+	mes "[Auto AI]";
+	mes "Where?";
+	.@s = select(.@menu$) - 1;
+	if (.@s == .@n + 1)
+		close;
+
+	if (.@mode$ == "pvp" && .@s == 0 && !getmapflag(strcharinfo(3), MF_PVP) && !getmapflag(strcharinfo(3), MF_GVG) && !getmapflag(strcharinfo(3), MF_BATTLEGROUND)) {
+		mes "PvP mode only works on a PvP map.";
+		close;
+	}
+
+	close2;
+	if (.@s > 0)
+		warp .@maps$[.@s - 1], 0, 0;
+	if (aistart(.@mode$))
+		dispbottom "AI started: " + .@mode$ + ". Use @aistop to stop, @aiskill to set skills.";
+	end;
+
+OnInit:
+	setarray .maps_roam$,   "prt_fild08", "pay_fild04", "moc_fild12", "gef_fild07";
+	setarray .maps_hunt$,   "prt_fild08", "pay_fild04", "moc_fild17", "gef_fild10", "prt_sewb1", "pay_dun00", "orcsdun01";
+	setarray .maps_gather$, "prt_fild01", "prt_fild05", "pay_fild08", "moc_fild01", "gef_fild04", "mjolnir_01";
+	setarray .maps_pvp$,    "pvp_y_1-1", "pvp_y_2-1", "pvp_y_3-1", "aegis_pvp";
+	end;
+}

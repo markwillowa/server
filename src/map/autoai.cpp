@@ -1,0 +1,700 @@
+// Copyright (c) rAthena Dev Teams - Licensed under GNU GPL
+// For more information, see LICENCE in the main folder
+
+#include "autoai.hpp"
+
+#include <cstdio>
+#include <cstring>
+#include <string>
+#include <unordered_map>
+#include <unordered_set>
+#include <vector>
+
+#include <common/cbasetypes.hpp>
+#include <common/nullpo.hpp>
+#include <common/random.hpp>
+#include <common/showmsg.hpp>
+#include <common/strlib.hpp>
+#include <common/timer.hpp>
+#include <common/utils.hpp>
+
+#include "battle.hpp"
+#include "clif.hpp"
+#include "map.hpp"
+#include "mob.hpp"
+#include "path.hpp"
+#include "pc.hpp"
+#include "script.hpp" // add_str
+#include "skill.hpp"
+#include "status.hpp"
+#include "unit.hpp"
+
+using namespace rathena;
+
+// --- Tuning -----------------------------------------------------------------
+
+static const t_tick AI_TICK_INTERVAL = 300;     // How often every AI thinks
+static const int32 AI_SEARCH_RANGE = 14;         // Cells to look for targets and loot
+static const int32 AI_ROAM_STEP = 12;            // Max cells per random roam walk
+static const t_tick AI_TARGET_GIVEUP = 20000;    // Drop a target we could not kill in this time
+static const t_tick AI_LOOT_GIVEUP = 6000;       // Drop an item we could not reach in this time
+static const t_tick AI_IDLE_TELEPORT = 15000;    // Teleport after this long with nothing to fight
+static const t_tick AI_IGNORE_RESET = 30000;     // Forget ignored targets/items after this
+static const t_tick AI_POTION_DELAY = 600;
+static const int32 AI_HP_POTION_PERCENT = 50;
+static const int32 AI_SP_POTION_PERCENT = 20;
+static const int32 AI_STOP_WEIGHT_PERCENT = 90;
+
+// Used best first
+static const t_itemid ai_hp_potions[] = { 547, 504, 546, 503, 545, 502, 501 }; // Condensed White, White, Condensed Yellow, Yellow, Condensed Red, Orange, Red
+static const t_itemid ai_sp_potions[] = { 505 }; // Blue Potion
+
+static const char* AI_SKILL_VAR = "AI_SKILLS$";
+
+// --- State --------------------------------------------------------------------
+
+struct s_autoai_skill {
+	uint16 id;
+	uint16 lv;
+};
+
+struct s_autoai {
+	e_autoai_mode mode;
+	int16 m;
+	bool offline;
+	int32 target_id;
+	t_tick target_since;
+	int32 loot_id;
+	t_tick loot_since;
+	t_tick last_engage;
+	t_tick next_potion;
+	t_tick ignore_since;
+	std::unordered_set<int32> ignored;
+	std::unordered_map<uint16, t_tick> skill_retry;
+	std::vector<s_autoai_skill> skills;
+};
+
+// Keyed by account id (the player's block id)
+static std::unordered_map<int32, s_autoai> autoai_db;
+static int32 autoai_timer_id = INVALID_TIMER;
+
+// --- Helpers ----------------------------------------------------------------
+
+e_autoai_mode autoai_mode_from_name(const char* name) {
+	if (name == nullptr)
+		return AIMODE_NONE;
+	if (!strcmpi(name, "roam"))
+		return AIMODE_ROAM;
+	if (!strcmpi(name, "hunt"))
+		return AIMODE_HUNT;
+	if (!strcmpi(name, "gather"))
+		return AIMODE_GATHER;
+	if (!strcmpi(name, "pvp"))
+		return AIMODE_PVP;
+	return AIMODE_NONE;
+}
+
+const char* autoai_mode_name(e_autoai_mode mode) {
+	switch (mode) {
+		case AIMODE_ROAM: return "roam";
+		case AIMODE_HUNT: return "hunt";
+		case AIMODE_GATHER: return "gather";
+		case AIMODE_PVP: return "pvp";
+		default: return "none";
+	}
+}
+
+static void autoai_message(map_session_data& sd, const char* msg) {
+	if (sd.fd > 0 && msg != nullptr && *msg)
+		clif_displaymessage(sd.fd, msg);
+}
+
+/// Herbs, mushrooms and the like: plant race monsters that neither move nor attack.
+static bool autoai_is_plant(const mob_data& md) {
+	return md.status.race == RC_PLANT
+		&& !status_has_mode(&md.status, MD_CANMOVE)
+		&& !status_has_mode(&md.status, MD_CANATTACK);
+}
+
+static std::vector<s_autoai_skill> autoai_skill_load(map_session_data& sd) {
+	std::vector<s_autoai_skill> list;
+	const char* str = pc_readglobalreg_str(&sd, add_str(AI_SKILL_VAR));
+
+	if (str == nullptr)
+		return list;
+
+	const char* p = str;
+	while (*p && list.size() < AUTOAI_MAX_SKILLS) {
+		int32 id = 0, lv = 0;
+		if (sscanf(p, "%d:%d", &id, &lv) == 2 && id > 0 && lv > 0)
+			list.push_back({ static_cast<uint16>(id), static_cast<uint16>(lv) });
+		p = strchr(p, ',');
+		if (p == nullptr)
+			break;
+		p++;
+	}
+	return list;
+}
+
+static void autoai_skill_save(map_session_data& sd, const std::vector<s_autoai_skill>& list) {
+	std::string str;
+
+	for (const auto& s : list) {
+		if (!str.empty())
+			str += ",";
+		str += std::to_string(s.id) + ":" + std::to_string(s.lv);
+	}
+	pc_setglobalreg_str(&sd, add_str(AI_SKILL_VAR), str.c_str());
+
+	auto it = autoai_db.find(sd.id);
+	if (it != autoai_db.end())
+		it->second.skills = list;
+}
+
+// --- Start / stop -----------------------------------------------------------
+
+bool autoai_start(map_session_data& sd, e_autoai_mode mode, char* error, size_t error_len) {
+	auto fail = [&](const char* msg) { safestrncpy(error, msg, error_len); return false; };
+
+	if (mode == AIMODE_NONE)
+		return fail("Unknown AI mode. Use roam, hunt, gather or pvp.");
+	if (autoai_db.find(sd.id) != autoai_db.end())
+		return fail("AI is already running. Use @aistop first.");
+	// sd.prev may still be null right after a script warp; the AI waits for the map to load.
+	if (!sd.state.active)
+		return fail("You cannot start the AI right now.");
+	if (pc_isdead(&sd))
+		return fail("You cannot start the AI while dead.");
+	if (sd.state.vending || sd.state.buyingstore || sd.state.autotrade)
+		return fail("You cannot start the AI while vending or in autotrade.");
+	if (sd.chatID)
+		return fail("Leave the chat room first.");
+	if (mode == AIMODE_PVP && !map_flag_vs(sd.m))
+		return fail("PvP mode only works on PvP, GvG or battleground maps.");
+
+	s_autoai ai = {};
+	ai.mode = mode;
+	ai.m = sd.m;
+	ai.offline = false;
+	ai.target_id = 0;
+	ai.loot_id = 0;
+	t_tick tick = gettick();
+	ai.last_engage = tick;
+	ai.ignore_since = tick;
+	ai.next_potion = tick;
+	ai.skills = autoai_skill_load(sd);
+
+	autoai_db.emplace(sd.id, std::move(ai));
+
+	if (pc_issit(&sd))
+		pc_setstand(&sd, true);
+
+	return true;
+}
+
+bool autoai_stop(map_session_data& sd, const char* reason) {
+	auto it = autoai_db.find(sd.id);
+
+	if (it == autoai_db.end())
+		return false;
+
+	bool offline = it->second.offline;
+	autoai_db.erase(it);
+
+	unit_stop_attack(&sd);
+	unit_stop_walking(&sd, USW_FIXPOS);
+
+	if (offline) {
+		ShowInfo("Auto AI: offline character '" CL_WHITE "%s" CL_RESET "' logged out (%s).\n", sd.status.name, reason ? reason : "stopped");
+		// Same as the autotrade timer: drop the flag and let map_quit save the character.
+		sd.state.autotrade = 0;
+		map_quit(&sd);
+		return true;
+	}
+
+	char msg[CHAT_SIZE_MAX];
+	safesnprintf(msg, sizeof(msg), "AI stopped%s%s.", reason ? ": " : "", reason ? reason : "");
+	autoai_message(sd, msg);
+	return true;
+}
+
+int32 autoai_stop_all(const char* reason) {
+	std::vector<int32> ids;
+	int32 count = 0;
+
+	for (const auto& entry : autoai_db)
+		ids.push_back(entry.first);
+
+	for (int32 id : ids) {
+		map_session_data* sd = map_id2sd(id);
+		if (sd == nullptr) {
+			autoai_db.erase(id);
+			continue;
+		}
+		if (autoai_stop(*sd, reason))
+			count++;
+	}
+	return count;
+}
+
+e_autoai_mode autoai_get_mode(const map_session_data& sd) {
+	auto it = autoai_db.find(sd.id);
+	return it == autoai_db.end() ? AIMODE_NONE : it->second.mode;
+}
+
+int32 autoai_count() {
+	return static_cast<int32>(autoai_db.size());
+}
+
+bool autoai_on_disconnect(map_session_data& sd) {
+	auto it = autoai_db.find(sd.id);
+
+	if (it == autoai_db.end() || !sd.state.active)
+		return false;
+
+	it->second.offline = true;
+	// The autotrade flag lets the character live without a socket and makes a relogin kick it (chrif.cpp).
+	sd.state.autotrade = 1;
+	return true;
+}
+
+void autoai_on_quit(map_session_data& sd) {
+	autoai_db.erase(sd.id);
+}
+
+// --- Skills list ------------------------------------------------------------
+
+bool autoai_skill_add(map_session_data& sd, uint16 skill_id, uint16 skill_lv, char* error, size_t error_len) {
+	if (skill_db.find(skill_id) == nullptr) {
+		safestrncpy(error, "Unknown skill.", error_len);
+		return false;
+	}
+	if (pc_checkskill(&sd, skill_id) <= 0) {
+		safestrncpy(error, "You have not learned that skill.", error_len);
+		return false;
+	}
+	if (!(skill_get_inf(skill_id) & (INF_ATTACK_SKILL | INF_GROUND_SKILL | INF_SELF_SKILL | INF_SUPPORT_SKILL))) {
+		safestrncpy(error, "Passive skills cannot be used by the AI.", error_len);
+		return false;
+	}
+
+	std::vector<s_autoai_skill> list = autoai_skill_load(sd);
+	uint16 lv = static_cast<uint16>(cap_value(static_cast<int32>(skill_lv), 1, skill_get_max(skill_id)));
+
+	for (auto& s : list) {
+		if (s.id == skill_id) {
+			s.lv = lv;
+			autoai_skill_save(sd, list);
+			return true;
+		}
+	}
+	if (list.size() >= AUTOAI_MAX_SKILLS) {
+		safesnprintf(error, error_len, "You can give the AI at most %d skills.", AUTOAI_MAX_SKILLS);
+		return false;
+	}
+	list.push_back({ skill_id, lv });
+	autoai_skill_save(sd, list);
+	return true;
+}
+
+bool autoai_skill_remove(map_session_data& sd, uint16 skill_id) {
+	std::vector<s_autoai_skill> list = autoai_skill_load(sd);
+
+	for (auto it = list.begin(); it != list.end(); ++it) {
+		if (it->id == skill_id) {
+			list.erase(it);
+			autoai_skill_save(sd, list);
+			return true;
+		}
+	}
+	return false;
+}
+
+void autoai_skill_clear(map_session_data& sd) {
+	autoai_skill_save(sd, {});
+}
+
+void autoai_skill_list(map_session_data& sd, int32 fd) {
+	std::vector<s_autoai_skill> list = autoai_skill_load(sd);
+	char msg[CHAT_SIZE_MAX];
+
+	if (list.empty()) {
+		clif_displaymessage(fd, "The AI has no skills. It will use normal attacks.");
+		return;
+	}
+	clif_displaymessage(fd, "AI skills (used in this order):");
+	int32 n = 1;
+	for (const auto& s : list) {
+		safesnprintf(msg, sizeof(msg), "%d. %s (id %d) level %d", n++, skill_get_desc(s.id), s.id, s.lv);
+		clif_displaymessage(fd, msg);
+	}
+}
+
+// --- Thinking ---------------------------------------------------------------
+
+/// Drinks potions when low. Returns true if one was used.
+static bool autoai_potions(map_session_data& sd, s_autoai& ai, t_tick tick) {
+	if (DIFF_TICK(tick, ai.next_potion) < 0)
+		return false;
+
+	const status_data& st = sd.battle_status;
+	auto use_first = [&](const t_itemid* list, size_t count) {
+		for (size_t i = 0; i < count; i++) {
+			int16 idx = pc_search_inventory(&sd, list[i]);
+			if (idx >= 0 && pc_useitem(&sd, idx)) {
+				ai.next_potion = tick + AI_POTION_DELAY;
+				return true;
+			}
+		}
+		return false;
+	};
+
+	if (st.max_hp > 0 && static_cast<int64>(st.hp) * 100 / st.max_hp < AI_HP_POTION_PERCENT
+		&& use_first(ai_hp_potions, ARRAYLENGTH(ai_hp_potions)))
+		return true;
+	if (st.max_sp > 0 && static_cast<int64>(st.sp) * 100 / st.max_sp < AI_SP_POTION_PERCENT
+		&& use_first(ai_sp_potions, ARRAYLENGTH(ai_sp_potions)))
+		return true;
+	return false;
+}
+
+/// Casts a self buff from the skill list whose status is not active. Returns true if one was cast.
+static bool autoai_buffs(map_session_data& sd, s_autoai& ai, t_tick tick) {
+	for (const auto& s : ai.skills) {
+		int32 inf = skill_get_inf(s.id);
+		if (!(inf & (INF_SELF_SKILL | INF_SUPPORT_SKILL)) || (inf & INF_ATTACK_SKILL))
+			continue;
+
+		sc_type sc = skill_get_sc(s.id);
+		if (sc == SC_NONE || sd.sc.getSCE(sc) != nullptr)
+			continue;
+
+		uint16 lv = static_cast<uint16>(min(s.lv, pc_checkskill(&sd, s.id)));
+		if (lv == 0 || sd.scd.find(s.id) != sd.scd.end())
+			continue;
+
+		auto retry = ai.skill_retry.find(s.id);
+		if (retry != ai.skill_retry.end() && DIFF_TICK(tick, retry->second) < 0)
+			continue;
+		if (sd.battle_status.sp < static_cast<uint32>(skill_get_sp(s.id, lv)))
+			continue;
+
+		ai.skill_retry[s.id] = tick + 3000;
+		if (unit_skilluse_id(&sd, sd.id, s.id, lv))
+			return true;
+	}
+	return false;
+}
+
+struct s_autoai_search {
+	map_session_data* sd;
+	s_autoai* ai;
+	block_list* best;
+	int32 best_score;
+};
+
+static bool autoai_valid_target(map_session_data& sd, s_autoai& ai, block_list* bl) {
+	if (bl == nullptr || bl->m != sd.m || bl->prev == nullptr || bl->id == sd.id)
+		return false;
+	if (status_isdead(*bl))
+		return false;
+	if (battle_check_target(&sd, bl, BCT_ENEMY) <= 0)
+		return false;
+
+	if (bl->type == BL_MOB) {
+		mob_data* md = reinterpret_cast<mob_data*>(bl);
+		bool attacking_me = md->target_id == sd.id;
+
+		switch (ai.mode) {
+			case AIMODE_HUNT:
+				return attacking_me || !autoai_is_plant(*md);
+			case AIMODE_GATHER:
+			case AIMODE_ROAM:
+				// Gather plants; otherwise only fight back.
+				return attacking_me || (ai.mode == AIMODE_GATHER && autoai_is_plant(*md));
+			case AIMODE_PVP:
+				return attacking_me;
+			default:
+				return false;
+		}
+	}
+
+	if (bl->type == BL_PC) {
+		map_session_data* tsd = reinterpret_cast<map_session_data*>(bl);
+		return ai.mode == AIMODE_PVP && map_flag_vs(sd.m) && !pc_isinvisible(tsd);
+	}
+	return false;
+}
+
+static int32 autoai_search_sub(block_list* bl, va_list ap) {
+	s_autoai_search* search = va_arg(ap, s_autoai_search*);
+	map_session_data& sd = *search->sd;
+	s_autoai& ai = *search->ai;
+
+	if (ai.ignored.count(bl->id) || !autoai_valid_target(sd, ai, bl))
+		return 0;
+
+	int32 score = distance_bl(&sd, bl);
+	if (bl->type == BL_MOB) {
+		mob_data* md = reinterpret_cast<mob_data*>(bl);
+		if (md->target_id == sd.id)
+			score -= 100; // Deal with whoever is hitting us first
+		else if (md->target_id != 0 && map_id2sd(md->target_id) != nullptr)
+			score += 50; // Someone else is already fighting it
+	}
+
+	if (search->best == nullptr || score < search->best_score) {
+		search->best = bl;
+		search->best_score = score;
+	}
+	return 1;
+}
+
+static bool autoai_engage(map_session_data& sd, s_autoai& ai, block_list* target, t_tick tick) {
+	// Skills first, in the order the player set them
+	if (ai.mode != AIMODE_GATHER) { // Plants only take 1 damage per hit; keep the SP
+		for (const auto& s : ai.skills) {
+			int32 inf = skill_get_inf(s.id);
+			if (!(inf & (INF_ATTACK_SKILL | INF_GROUND_SKILL)))
+				continue;
+
+			uint16 lv = static_cast<uint16>(min(s.lv, pc_checkskill(&sd, s.id)));
+			if (lv == 0 || sd.scd.find(s.id) != sd.scd.end())
+				continue;
+
+			auto retry = ai.skill_retry.find(s.id);
+			if (retry != ai.skill_retry.end() && DIFF_TICK(tick, retry->second) < 0)
+				continue;
+			if (sd.battle_status.sp < static_cast<uint32>(skill_get_sp(s.id, lv)))
+				continue;
+
+			int32 range = skill_get_range2(&sd, s.id, lv, true);
+			if (!check_distance_bl(&sd, target, range)) {
+				if (sd.ud.walktimer == INVALID_TIMER)
+					unit_walktobl(&sd, target, range, 0);
+				return true;
+			}
+
+			ai.skill_retry[s.id] = tick + 1000;
+			int32 ok = (inf & INF_GROUND_SKILL)
+				? unit_skilluse_pos(&sd, target->x, target->y, s.id, lv)
+				: unit_skilluse_id(&sd, target->id, s.id, lv);
+			if (ok)
+				return true;
+		}
+	}
+
+	// Normal attack
+	if (sd.ud.target == target->id && sd.ud.attacktimer != INVALID_TIMER)
+		return true;
+
+	int32 range = status_get_range(&sd);
+	if (check_distance_bl(&sd, target, range)) {
+		unit_attack(&sd, target->id, 1);
+		return true;
+	}
+
+	return unit_walktobl(&sd, target, range, 2) != 0;
+}
+
+static int32 autoai_loot_sub(block_list* bl, va_list ap) {
+	s_autoai_search* search = va_arg(ap, s_autoai_search*);
+	map_session_data& sd = *search->sd;
+	flooritem_data* fitem = reinterpret_cast<flooritem_data*>(bl);
+
+	if (search->ai->ignored.count(bl->id))
+		return 0;
+
+	t_tick tick = gettick();
+	bool mine = fitem->first_get_charid == 0 || fitem->first_get_charid == sd.status.char_id
+		|| DIFF_TICK(tick, fitem->first_get_tick) >= 0;
+	if (!mine)
+		return 0;
+
+	int32 score = distance_bl(&sd, bl);
+	if (search->best == nullptr || score < search->best_score) {
+		search->best = bl;
+		search->best_score = score;
+	}
+	return 1;
+}
+
+/// Walks to and picks up loot. Returns true while busy looting.
+static bool autoai_loot(map_session_data& sd, s_autoai& ai, t_tick tick) {
+	if (pc_getpercentweight(sd) >= AI_STOP_WEIGHT_PERCENT)
+		return false;
+
+	block_list* item = ai.loot_id ? map_id2bl(ai.loot_id) : nullptr;
+	if (item == nullptr || item->type != BL_ITEM || item->m != sd.m) {
+		s_autoai_search search = { &sd, &ai, nullptr, 0 };
+		map_foreachinallrange(autoai_loot_sub, &sd, AI_SEARCH_RANGE, BL_ITEM, &search);
+		item = search.best;
+		if (item == nullptr) {
+			ai.loot_id = 0;
+			return false;
+		}
+		ai.loot_id = item->id;
+		ai.loot_since = tick;
+	}
+
+	if (DIFF_TICK(tick, ai.loot_since) > AI_LOOT_GIVEUP) {
+		ai.ignored.insert(item->id);
+		ai.loot_id = 0;
+		return false;
+	}
+
+	if (check_distance_bl(&sd, item, 1)) {
+		if (!pc_takeitem(&sd, reinterpret_cast<flooritem_data*>(item)))
+			ai.ignored.insert(item->id);
+		ai.loot_id = 0;
+		return true;
+	}
+
+	if (sd.ud.walktimer == INVALID_TIMER && !unit_walktoxy(&sd, item->x, item->y, 0)) {
+		ai.ignored.insert(item->id);
+		ai.loot_id = 0;
+		return false;
+	}
+	return true;
+}
+
+static void autoai_roam(map_session_data& sd) {
+	if (sd.ud.walktimer != INVALID_TIMER)
+		return;
+
+	for (int32 i = 0; i < 10; i++) {
+		int16 x = sd.x + rnd_value(-AI_ROAM_STEP, AI_ROAM_STEP);
+		int16 y = sd.y + rnd_value(-AI_ROAM_STEP, AI_ROAM_STEP);
+
+		if (map_getcell(sd.m, x, y, CELL_CHKPASS) && unit_walktoxy(&sd, x, y, 0))
+			return;
+	}
+}
+
+static void autoai_think(map_session_data& sd, s_autoai& ai, t_tick tick) {
+	// Still loading a map / warping
+	if (!sd.state.active || sd.prev == nullptr || sd.state.warping || sd.state.changemap)
+		return;
+
+	if (pc_isdead(&sd)) {
+		autoai_stop(sd, "you died");
+		return;
+	}
+	if (sd.m != ai.m) {
+		autoai_stop(sd, "you left the map");
+		return;
+	}
+	if (pc_getpercentweight(sd) >= AI_STOP_WEIGHT_PERCENT) {
+		autoai_stop(sd, "you are overweight");
+		return;
+	}
+	if (ai.mode == AIMODE_PVP && !map_flag_vs(sd.m)) {
+		autoai_stop(sd, "PvP is off on this map");
+		return;
+	}
+
+	// The player is busy with something else; wait.
+	if (sd.npc_id || sd.state.trading || sd.state.storage_flag || sd.chatID || sd.state.vending)
+		return;
+	if (sd.ud.skilltimer != INVALID_TIMER)
+		return;
+	if (pc_issit(&sd))
+		pc_setstand(&sd, true);
+
+	if (DIFF_TICK(tick, ai.ignore_since) > AI_IGNORE_RESET) {
+		ai.ignored.clear();
+		ai.ignore_since = tick;
+	}
+
+	if (autoai_potions(sd, ai, tick))
+		return;
+	if (ai.mode != AIMODE_ROAM && autoai_buffs(sd, ai, tick))
+		return;
+
+	// Keep the current target while it is valid
+	block_list* target = ai.target_id ? map_id2bl(ai.target_id) : nullptr;
+	if (target != nullptr && (!autoai_valid_target(sd, ai, target) || DIFF_TICK(tick, ai.target_since) > AI_TARGET_GIVEUP)) {
+		if (DIFF_TICK(tick, ai.target_since) > AI_TARGET_GIVEUP)
+			ai.ignored.insert(target->id);
+		unit_stop_attack(&sd);
+		target = nullptr;
+	}
+	if (target == nullptr)
+		ai.target_id = 0;
+
+	// Pick up loot between fights
+	if (target == nullptr && (ai.mode == AIMODE_HUNT || ai.mode == AIMODE_GATHER) && autoai_loot(sd, ai, tick)) {
+		ai.last_engage = tick;
+		return;
+	}
+
+	if (target == nullptr) {
+		s_autoai_search search = { &sd, &ai, nullptr, 0 };
+		map_foreachinallrange(autoai_search_sub, &sd, AI_SEARCH_RANGE, (ai.mode == AIMODE_PVP ? BL_PC | BL_MOB : BL_MOB), &search);
+		target = search.best;
+		if (target != nullptr) {
+			if (!unit_can_reach_bl(&sd, target, AI_SEARCH_RANGE * 2, 0, nullptr, nullptr)) {
+				ai.ignored.insert(target->id);
+				target = nullptr;
+			} else {
+				ai.target_id = target->id;
+				ai.target_since = tick;
+			}
+		}
+	}
+
+	if (target != nullptr) {
+		ai.last_engage = tick;
+		if (!autoai_engage(sd, ai, target, tick)) {
+			ai.ignored.insert(target->id);
+			ai.target_id = 0;
+		}
+		return;
+	}
+
+	// Nothing to do here: teleport somewhere else on the map, or keep walking
+	if (ai.mode != AIMODE_ROAM && DIFF_TICK(tick, ai.last_engage) > AI_IDLE_TELEPORT
+		&& !map_getmapflag(sd.m, MF_NOTELEPORT)) {
+		ai.last_engage = tick;
+		ai.loot_id = 0;
+		pc_randomwarp(&sd, CLR_TELEPORT);
+		return;
+	}
+
+	autoai_roam(sd);
+}
+
+static TIMER_FUNC(autoai_timer) {
+	std::vector<int32> ids;
+
+	for (const auto& entry : autoai_db)
+		ids.push_back(entry.first);
+
+	// autoai_think may stop (and erase) entries, so look each one up again
+	for (int32 aid : ids) {
+		auto it = autoai_db.find(aid);
+		if (it == autoai_db.end())
+			continue;
+
+		map_session_data* sd = map_id2sd(aid);
+		if (sd == nullptr) {
+			autoai_db.erase(it);
+			continue;
+		}
+		autoai_think(*sd, it->second, tick);
+	}
+	return 0;
+}
+
+void do_init_autoai() {
+	add_timer_func_list(autoai_timer, "autoai_timer");
+	autoai_timer_id = add_timer_interval(gettick() + AI_TICK_INTERVAL, autoai_timer, 0, 0, AI_TICK_INTERVAL);
+}
+
+void do_final_autoai() {
+	if (autoai_timer_id != INVALID_TIMER) {
+		delete_timer(autoai_timer_id, autoai_timer);
+		autoai_timer_id = INVALID_TIMER;
+	}
+	autoai_db.clear();
+}

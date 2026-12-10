@@ -33,6 +33,7 @@
 
 #include "achievement.hpp"
 #include "atcommand.hpp"
+#include "autoai.hpp"
 #include "battle.hpp"
 #include "battleground.hpp"
 #include "cashshop.hpp"

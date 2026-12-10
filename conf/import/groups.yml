@@ -32,6 +32,9 @@ Body:
       storage: true
       gstorage: true
       users: true
+      aistart: true
+      aistop: true
+      aiskill: true
       ### PvP Commands ###
       duel: true
       invite: true

@@ -33,6 +33,7 @@
 #include "chrif.hpp"
 #include "clan.hpp"
 #include "clif.hpp"
+#include "autoai.hpp"
 #include "duel.hpp"
 #include "elemental.hpp"
 #include "guild.hpp"
@@ -2246,6 +2247,8 @@ int32 map_quit(map_session_data *sd) {
 
 	if (sd->autotrade_tid != INVALID_TIMER)
 		delete_timer(sd->autotrade_tid, pc_autotrade_timer);
+
+	autoai_on_quit(*sd);
 
 	if (sd->npc_id)
 		npc_event_dequeue(sd);
@@ -5067,6 +5070,7 @@ void MapServer::finalize(){
 	do_final_status();
 	do_final_unit();
 	do_final_battleground();
+	do_final_autoai();
 	do_final_duel();
 	do_final_elemental();
 	do_final_cashshop();
@@ -5446,6 +5450,7 @@ bool MapServer::initialize( int32 argc, char *argv[] ){
 	do_init_npc();
 	do_init_unit();
 	do_init_duel();
+	do_init_autoai();
 	do_init_vending();
 	do_init_buyingstore();
 
