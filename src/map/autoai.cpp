@@ -122,6 +122,10 @@ static const size_t AI_MAX_LOOT = 20;
 static const size_t AI_MAX_MOB_RULES = 40;
 static const t_tick AI_RESPAWN_DELAY = 3000;       // Lie dead this long before respawning
 static const int32 AI_REST_UNTIL = 95;             // Sitting rest ends at this HP / SP %
+static const int32 AI_REST_WEIGHT = 50;            // At this weight % HP / SP do not regenerate: no point sitting
+static const t_tick AI_REST_STALL = 12000;         // Nothing recovered for this long: stop resting
+static const t_tick AI_REST_MAX = 180000;          // Longest sitting rest
+static const t_tick AI_REST_COOLDOWN = 30000;      // After a rest that could not finish, hunt this long before another
 
 enum e_autoai_rule : uint8 {
 	AIRULE_NONE = 0,
@@ -308,6 +312,10 @@ struct s_autoai {
 	t_tick dead_since;  // 0: alive
 	bool resting;       // Sitting to recover HP / SP
 	uint32 rest_hp;     // HP when the rest started, to notice being hit
+	uint32 rest_sp;     // SP last tick, to notice recovery
+	t_tick rest_since;  // When the rest started
+	t_tick rest_gain;   // Last time HP or SP went up while resting
+	t_tick next_rest;   // No new rest before this (after one that could not finish)
 	// Travel and errands
 	s_autoai_travel travel;
 	s_autoai_errand errand;
@@ -2307,8 +2315,16 @@ static bool autoai_avoid(map_session_data& sd, s_autoai& ai, t_tick tick) {
 	return false;
 }
 
-/// Sits down to recover HP / SP when low; stands up when full or hit. Returns true while resting.
-static bool autoai_rest(map_session_data& sd, s_autoai& ai) {
+static int32 autoai_attacker_sub(block_list* bl, va_list ap) {
+	int32 id = va_arg(ap, int32);
+	mob_data* md = reinterpret_cast<mob_data*>(bl);
+	return md->target_id == id && !status_isdead(*bl) ? 1 : 0;
+}
+
+/// Sits down to recover HP / SP when low; stands up when full, hit or attacked, when nothing
+/// recovers any more (too heavy, a status stops regeneration) or after AI_REST_MAX.
+/// Returns true while resting.
+static bool autoai_rest(map_session_data& sd, s_autoai& ai, t_tick tick) {
 	const status_data& st = sd.battle_status;
 	int32 hp = autoai_percent(st.hp, st.max_hp);
 	int32 sp = autoai_percent(st.sp, st.max_sp);
@@ -2316,21 +2332,39 @@ static bool autoai_rest(map_session_data& sd, s_autoai& ai) {
 
 	if (!ai.resting) {
 		bool low = (sit_hp > 0 && hp < sit_hp) || (sit_sp > 0 && sp < sit_sp);
-		if (!low || ai.target_id != 0 || sd.ud.walktimer != INVALID_TIMER)
+		if (!low || ai.target_id != 0 || sd.ud.walktimer != INVALID_TIMER || DIFF_TICK(tick, ai.next_rest) < 0)
+			return false;
+		// Too heavy to regenerate: sitting would never end. Keep going (potions still work).
+		if (pc_getpercentweight(sd) >= AI_REST_WEIGHT)
 			return false;
 		ai.resting = true;
 		ai.rest_hp = st.hp;
+		ai.rest_sp = st.sp;
+		ai.rest_since = tick;
+		ai.rest_gain = tick;
 	}
 
+	if (st.hp > ai.rest_hp || st.sp > ai.rest_sp)
+		ai.rest_gain = tick;
 	bool full = (sit_hp <= 0 || hp >= AI_REST_UNTIL) && (sit_sp <= 0 || sp >= AI_REST_UNTIL);
-	if (full || st.hp < ai.rest_hp) {
-		// Rested, or something is hitting us: back to work
+	bool hit = st.hp < ai.rest_hp
+		|| map_foreachinallrange(autoai_attacker_sub, &sd, AI_SEARCH_RANGE, BL_MOB, sd.id) > 0;
+	bool stalled = DIFF_TICK(tick, ai.rest_gain) > AI_REST_STALL || DIFF_TICK(tick, ai.rest_since) > AI_REST_MAX;
+	if (full || hit || stalled) {
+		// Rested, attacked, or not recovering: back to work
 		ai.resting = false;
-		if (pc_issit(&sd))
+		if (!full)
+			ai.next_rest = tick + AI_REST_COOLDOWN;
+		if (pc_issit(&sd)) {
 			pc_setstand(&sd, true);
+			skill_sit(&sd, false);
+		}
+		ai.last_engage = tick; // Look around here before an idle teleport
+		ai.travel.path.clear();
 		return false;
 	}
 	ai.rest_hp = st.hp;
+	ai.rest_sp = st.sp;
 	if (!pc_issit(&sd)) {
 		unit_stop_walking(&sd, USW_FIXPOS);
 		pc_setsit(&sd);
@@ -2494,7 +2528,7 @@ static void autoai_think(map_session_data& sd, s_autoai& ai, t_tick tick) {
 		return;
 	}
 
-	if (ai.mode != AIMODE_ROAM && autoai_rest(sd, ai))
+	if (ai.mode != AIMODE_ROAM && autoai_rest(sd, ai, tick))
 		return;
 
 	if (autoai_flee(sd, ai, tick))
@@ -2602,6 +2636,7 @@ static TIMER_FUNC(autoai_timer) {
 //   get                        send the settings
 //   start <mode> <0|1>         start (on the picked map / arena); 1 = stop at logout
 //   stop                       stop
+//   mode <mode>                switch a running AI to another mode now
 //   skills <id:lv,...>         replace the skill list (id 0 = normal attack)
 //   buffs <id:minutes,...>     replace the buff item list (0 minutes = when it wears off)
 //   hp|sp <percent> <id,...>   potions in order (none = default list), percent -1 = off
@@ -2616,7 +2651,7 @@ static TIMER_FUNC(autoai_timer) {
 // Server -> client 0x0cf1: <cmd>.W <len>.W <open>.B <text>.?B, "key=value" lines.
 //   Besides the settings: deaths, errand, canwarp / cango, then
 //   "mob=<id>,<level>,<spawned>,<flags>,<alive>,<hp>,<race>,<element>,<element lv>,<size>,<base exp>,<job exp>,<name>"
-//   for every monster on the player's map (flags: 1 boss, 2 aggressive, 4 plant, 8 MVP),
+//   for every monster on "listmap" (the hunt map, else the picked map, else the player's map) (flags: 1 boss, 2 aggressive, 4 plant, 8 MVP),
 //   "field=<map>,<spawns>" for maps with monsters, "arena=<map>,<players>" for PvP arenas.
 
 /// Maps with monster spawns (not towns), computed once
@@ -2720,9 +2755,21 @@ static std::string autoai_window_state(map_session_data& sd) {
 	out += "roamchat=" + chat + "\n";
 	out += "deaths=" + std::to_string(running != autoai_db.end() ? running->second.deaths : 0) + "\n";
 
-	// Every monster on this map: its spawns, plus what is alive now (script and event monsters too)
+	// Every monster on the map the AI hunts on: its spawns, plus what is alive now (script and
+	// event monsters too). That is the running hunt's map, else the map picked in the window,
+	// else where the player stands (a town only has event monsters, often bosses).
+	int16 list_m = sd.m;
+	if (running != autoai_db.end() && running->second.mode == AIMODE_HUNT && running->second.m >= 0) {
+		list_m = running->second.m;
+	} else {
+		std::string where = strvar(AI_MAP_VAR);
+		int16 wm = where.empty() ? -1 : map_mapname2mapid(where.c_str());
+		if (wm >= 0)
+			list_m = wm;
+	}
+	map_data* mapdata = map_getmapdata(list_m);
+	out += "listmap=" + std::string(mapdata != nullptr ? mapdata->name : "") + "\n";
 	out += "maplist=\n";
-	map_data* mapdata = map_getmapdata(sd.m);
 	if (mapdata != nullptr) {
 		std::vector<s_autoai_mobcount> counts; // in spawn order
 		for (int32 i = 0; i < MAX_MOB_LIST_PER_MAP; i++) {
@@ -2735,7 +2782,7 @@ static std::string autoai_window_state(map_session_data& sd) {
 			else
 				it->spawned += spawn->num;
 		}
-		map_foreachinmap(autoai_count_mob_sub, sd.m, BL_MOB, &counts);
+		map_foreachinmap(autoai_count_mob_sub, list_m, BL_MOB, &counts);
 		for (const auto& c : counts) {
 			std::shared_ptr<s_mob_db> db = mob_db.find(c.id);
 			if (db == nullptr)
@@ -2848,6 +2895,53 @@ static void autoai_window_command(map_session_data& sd, const std::string& line)
 	} else if (!strcmp(cmd, "stop")) {
 		autoai_stop(sd, "stopped from the AI window");
 		return; // autoai_stop sent the window state
+	} else if (!strcmp(cmd, "mode")) {
+		// Switch a running AI to another mode at once (picking a mode while it runs)
+		char name[16] = "";
+		sscanf(args.c_str(), "%15s", name);
+		e_autoai_mode m = autoai_mode_from_name(name);
+		auto it = autoai_db.find(sd.id);
+		if (m == AIMODE_NONE) {
+			safestrncpy(error, "Unknown AI mode.", sizeof(error));
+		} else if (it != autoai_db.end() && it->second.mode != m) {
+			s_autoai& ai = it->second;
+			if (m == AIMODE_PVP && !map_flag_vs(sd.m) && autoai_arenas().empty()) {
+				safestrncpy(error, "No PvP arena found on this server.", sizeof(error));
+			} else {
+				t_tick tick = gettick();
+				autoai_halt(sd, ai);
+				ai.mode = m;
+				ai.resting = false;
+				ai.ignored.clear();
+				ai.last_engage = tick;
+				ai.roam_act = ROAM_IDLE;
+				ai.roam_until = tick;
+				// A trip to the old mode's map or arena no longer applies; rest, shopping and storage go on
+				if (ai.errand.type == ERRAND_GOTO || ai.errand.type == ERRAND_PVP) {
+					ai.errand = {};
+					ai.travel.active = false;
+				}
+				if (pc_issit(&sd)) {
+					pc_setstand(&sd, true);
+					skill_sit(&sd, false);
+				}
+				if (m == AIMODE_ROAM) {
+					ai.m = sd.m; // Roams where it is
+				} else if (m == AIMODE_HUNT) {
+					const char* where = pc_readglobalreg_str(&sd, add_str(AI_MAP_VAR));
+					int16 wm = (where != nullptr && *where) ? map_mapname2mapid(where) : -1;
+					ai.m = wm >= 0 ? wm : sd.m;
+					ai.home_x = ai.m == sd.m ? sd.x : -1;
+					ai.home_y = ai.m == sd.m ? sd.y : -1;
+				} else {
+					ai.m = sd.m;
+					if (!map_flag_vs(sd.m))
+						autoai_errand(sd, ai, ERRAND_PVP, "going to the PvP arena");
+				}
+				safesnprintf(error, sizeof(error), "AI mode: %s.", autoai_mode_name(m));
+			}
+		}
+		fail();
 	} else if (!strcmp(cmd, "skills")) {
 		std::vector<s_autoai_skill> list;
 		for (const auto& p : autoai_pairs(args)) {
