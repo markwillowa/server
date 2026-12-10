@@ -88,6 +88,70 @@ static const uint16 AI_PACKET_STATE = 0x0cf1;
 // Minutes between trips to the save point, 0 = never
 static const char* AI_RETURN_VAR = "AI_RETURN";
 
+// Window settings (char variables): options, monster rules, gather list
+static const char* AI_OPTS_VAR = "AI_OPTS$";       // "key=value,..." (only values that differ from the default)
+static const char* AI_MOBS_VAR = "AI_MOBS$";       // "mob id:rule,..." rule 1 = hunt, 2 = avoid
+static const char* AI_GATHER_VAR = "AI_GATHER$";   // "mob id,..." plants to gather (empty = all)
+static const char* AI_LOOT_VAR = "AI_LOOT$";       // "item id,..." loot list, see AIOPT_LOOT
+static const size_t AI_MAX_LOOT = 20;
+static const size_t AI_MAX_MOB_RULES = 20;
+static const size_t AI_MAX_GATHER = 20;
+static const t_tick AI_RESPAWN_DELAY = 3000;       // Lie dead this long before respawning
+static const int32 AI_REST_UNTIL = 95;             // Sitting rest ends at this HP / SP %
+
+enum e_autoai_rule : uint8 {
+	AIRULE_NONE = 0,
+	AIRULE_HUNT = 1,
+	AIRULE_AVOID = 2,
+};
+
+// Options set from the window. Keep the table below in the same order.
+enum e_autoai_opt : uint8 {
+	AIOPT_LOOT = 0,     // loot (hunt, gather): 0 off, 1 everything, 2 only the loot list, 3 everything but the loot list
+	AIOPT_LOOTRANGE,    // walk at most this many cells for loot
+	AIOPT_LOOTWEIGHT,   // stop picking up at this weight %
+	AIOPT_ONDEATH,      // 0 stop, 1 respawn, rest and go back to the hunt
+	AIOPT_MAXDEATH,     // stop after this many deaths (0 = no limit)
+	AIOPT_SITHP,        // sit and rest below this HP % (0 = off)
+	AIOPT_SITSP,        // sit and rest below this SP % (0 = off)
+	AIOPT_NOPOTS,       // HP low and no potion left: 0 keep going, 1 go to the save point and stop
+	AIOPT_OVERWEIGHT,   // 90% weight: 0 stop here, 1 go to the save point and stop
+	AIOPT_AVOIDBOSS,    // teleport away from bosses and MVPs
+	AIOPT_AVOIDPC,      // teleport when another player comes this close (cells, 0 = off)
+	AIOPT_GFIGHT,       // gather: fight back monsters that attack
+	AIOPT_PPARTY,       // PvP: leave party members alone
+	AIOPT_PGUILD,       // PvP: leave guild members alone
+	AIOPT_PMOBS,        // PvP: hunt monsters too
+	AIOPT_PWEAK,        // PvP: go for the weakest player first
+	AIOPT_PRUN,         // PvP: teleport when this many enemy players are near (0 = off)
+	AIOPT_MAX
+};
+
+struct s_autoai_opt_info {
+	const char* key;
+	int32 def, min, max;
+};
+
+static const s_autoai_opt_info ai_opt_info[AIOPT_MAX] = {
+	{ "loot", 1, 0, 3 },
+	{ "lootrange", AI_SEARCH_RANGE, 1, AI_SEARCH_RANGE },
+	{ "lootweight", AI_STOP_WEIGHT_PERCENT, 50, AI_STOP_WEIGHT_PERCENT },
+	{ "ondeath", 0, 0, 1 },
+	{ "maxdeath", 0, 0, 99 },
+	{ "sithp", 0, 0, 90 },
+	{ "sitsp", 0, 0, 90 },
+	{ "nopots", 0, 0, 1 },
+	{ "overweight", 0, 0, 1 },
+	{ "avoidboss", 0, 0, 1 },
+	{ "avoidpc", 0, 0, 15 },
+	{ "gfight", 1, 0, 1 },
+	{ "pparty", 1, 0, 1 },
+	{ "pguild", 1, 0, 1 },
+	{ "pmobs", 0, 0, 1 },
+	{ "pweak", 1, 0, 1 },
+	{ "prun", 0, 0, 10 },
+};
+
 // --- State --------------------------------------------------------------------
 
 struct s_autoai_skill {
@@ -129,6 +193,17 @@ struct s_autoai {
 	std::unordered_map<uint16, t_tick> skill_retry;
 	std::vector<s_autoai_skill> skills;
 	std::vector<s_autoai_buffitem> buffitems;
+	// Window settings
+	int32 opt[AIOPT_MAX];
+	std::unordered_map<int32, uint8> mob_rules; // mob id -> e_autoai_rule
+	bool any_hunt_rule;                          // Some monster is marked "hunt": only those are hunted
+	std::unordered_set<int32> gather;            // Plants to gather (empty = all)
+	std::unordered_set<t_itemid> lootlist;       // Items for loot modes 2 and 3
+	// Death and rest
+	int32 deaths;
+	t_tick dead_since;  // 0: alive
+	bool resting;       // Sitting to recover HP / SP
+	uint32 rest_hp;     // HP when the rest started, to notice being hit
 };
 
 // Keyed by account id (the player's block id)
@@ -315,6 +390,82 @@ static void autoai_safety_load(map_session_data& sd, s_autoai& ai) {
 	ai.flee_sp = cap_value(static_cast<int32>(pc_readglobalreg(&sd, add_str(AI_FLEE_SP_VAR))), 0, AI_FLEE_MAX);
 }
 
+static int32 autoai_opt_index(const char* key) {
+	for (int32 i = 0; i < AIOPT_MAX; i++)
+		if (!strcmp(ai_opt_info[i].key, key))
+			return i;
+	return -1;
+}
+
+static void autoai_opts_load(map_session_data& sd, int32* out) {
+	for (int32 i = 0; i < AIOPT_MAX; i++)
+		out[i] = ai_opt_info[i].def;
+
+	const char* str = pc_readglobalreg_str(&sd, add_str(AI_OPTS_VAR));
+	if (str == nullptr)
+		return;
+	const char* p = str;
+	while (*p) {
+		char key[16] = "";
+		int32 value = 0;
+		if (sscanf(p, "%15[^=]=%d", key, &value) == 2) {
+			int32 i = autoai_opt_index(key);
+			if (i >= 0)
+				out[i] = cap_value(value, ai_opt_info[i].min, ai_opt_info[i].max);
+		}
+		p = strchr(p, ',');
+		if (p == nullptr)
+			break;
+		p++;
+	}
+}
+
+static void autoai_opts_save(map_session_data& sd, const int32* opts) {
+	std::string str;
+	for (int32 i = 0; i < AIOPT_MAX; i++) {
+		if (opts[i] == ai_opt_info[i].def)
+			continue;
+		if (!str.empty())
+			str += ",";
+		str += std::string(ai_opt_info[i].key) + "=" + std::to_string(opts[i]);
+	}
+	pc_setglobalreg_str(&sd, add_str(AI_OPTS_VAR), str.c_str());
+}
+
+static void autoai_rules_load(map_session_data& sd, s_autoai& ai) {
+	ai.mob_rules.clear();
+	ai.any_hunt_rule = false;
+	const char* str = pc_readglobalreg_str(&sd, add_str(AI_MOBS_VAR));
+	if (str != nullptr) {
+		const char* p = str;
+		while (*p && ai.mob_rules.size() < AI_MAX_MOB_RULES) {
+			int32 id = 0, rule = 0;
+			if (sscanf(p, "%d:%d", &id, &rule) == 2 && id > 0 && (rule == AIRULE_HUNT || rule == AIRULE_AVOID)) {
+				ai.mob_rules[id] = static_cast<uint8>(rule);
+				ai.any_hunt_rule |= rule == AIRULE_HUNT;
+			}
+			p = strchr(p, ',');
+			if (p == nullptr)
+				break;
+			p++;
+		}
+	}
+
+	ai.gather.clear();
+	for (t_itemid id : autoai_itemlist_parse(pc_readglobalreg_str(&sd, add_str(AI_GATHER_VAR)), AI_MAX_GATHER))
+		ai.gather.insert(static_cast<int32>(id));
+
+	ai.lootlist.clear();
+	for (t_itemid id : autoai_itemlist_parse(pc_readglobalreg_str(&sd, add_str(AI_LOOT_VAR)), AI_MAX_LOOT))
+		ai.lootlist.insert(id);
+}
+
+/// Loads every window setting into a (running or temporary) AI
+static void autoai_settings_load(map_session_data& sd, s_autoai& ai) {
+	autoai_opts_load(sd, ai.opt);
+	autoai_rules_load(sd, ai);
+}
+
 // --- Start / stop -----------------------------------------------------------
 
 bool autoai_start(map_session_data& sd, e_autoai_mode mode, bool keep_offline, char* error, size_t error_len) {
@@ -353,6 +504,11 @@ bool autoai_start(map_session_data& sd, e_autoai_mode mode, bool keep_offline, c
 		b.next_use = tick;
 	autoai_potion_load(sd, ai);
 	autoai_safety_load(sd, ai);
+	autoai_settings_load(sd, ai);
+	ai.deaths = 0;
+	ai.dead_since = 0;
+	ai.resting = false;
+	ai.rest_hp = 0;
 	ai.next_flee = tick;
 	ai.return_interval = static_cast<t_tick>(cap_value(static_cast<int32>(pc_readglobalreg(&sd, add_str(AI_RETURN_VAR))), 0, AI_RETURN_MAX)) * 60000;
 	ai.next_return = tick + ai.return_interval;
@@ -756,6 +912,20 @@ static bool autoai_buff_items(map_session_data& sd, s_autoai& ai, t_tick tick) {
 	return false;
 }
 
+/// Random teleport on the map, at most once per AI_FLEE_DELAY. Returns true if it teleported.
+static bool autoai_teleport(map_session_data& sd, s_autoai& ai, t_tick tick) {
+	if (DIFF_TICK(tick, ai.next_flee) < 0 || map_getmapflag(sd.m, MF_NOTELEPORT))
+		return false;
+
+	ai.next_flee = tick + AI_FLEE_DELAY;
+	ai.target_id = 0;
+	ai.loot_id = 0;
+	ai.last_engage = tick;
+	unit_stop_attack(&sd);
+	pc_randomwarp(&sd, CLR_TELEPORT);
+	return true;
+}
+
 /// Escape teleport when HP or SP is still low after the potions. Returns true if it teleported.
 static bool autoai_flee(map_session_data& sd, s_autoai& ai, t_tick tick) {
 	if ((ai.flee_hp <= 0 && ai.flee_sp <= 0) || DIFF_TICK(tick, ai.next_flee) < 0)
@@ -766,16 +936,7 @@ static bool autoai_flee(map_session_data& sd, s_autoai& ai, t_tick tick) {
 	bool low_sp = ai.flee_sp > 0 && st.max_sp > 0 && static_cast<int64>(st.sp) * 100 / st.max_sp < ai.flee_sp;
 	if (!low_hp && !low_sp)
 		return false;
-	if (map_getmapflag(sd.m, MF_NOTELEPORT))
-		return false;
-
-	ai.next_flee = tick + AI_FLEE_DELAY;
-	ai.target_id = 0;
-	ai.loot_id = 0;
-	ai.last_engage = tick;
-	unit_stop_attack(&sd);
-	pc_randomwarp(&sd, CLR_TELEPORT);
-	return true;
+	return autoai_teleport(sd, ai, tick);
 }
 
 /// Casts a self buff from the skill list whose status is not active. Returns true if one was cast.
@@ -824,16 +985,22 @@ static bool autoai_valid_target(map_session_data& sd, s_autoai& ai, block_list* 
 	if (bl->type == BL_MOB) {
 		mob_data* md = reinterpret_cast<mob_data*>(bl);
 		bool attacking_me = md->target_id == sd.id;
+		auto rule_it = ai.mob_rules.find(md->mob_id);
+		uint8 rule = rule_it == ai.mob_rules.end() ? AIRULE_NONE : rule_it->second;
+		// Monsters to hunt: the ones marked "hunt", or else every one not marked "avoid"
+		bool wanted = !autoai_is_plant(*md) && rule != AIRULE_AVOID && (!ai.any_hunt_rule || rule == AIRULE_HUNT);
 
 		switch (ai.mode) {
 			case AIMODE_HUNT:
-				return attacking_me || !autoai_is_plant(*md);
+				return attacking_me || wanted;
 			case AIMODE_GATHER:
+				if (autoai_is_plant(*md))
+					return ai.gather.empty() || ai.gather.count(md->mob_id) > 0;
+				return attacking_me && ai.opt[AIOPT_GFIGHT];
 			case AIMODE_ROAM:
-				// Gather plants; otherwise only fight back.
-				return attacking_me || (ai.mode == AIMODE_GATHER && autoai_is_plant(*md));
-			case AIMODE_PVP:
 				return attacking_me;
+			case AIMODE_PVP:
+				return attacking_me || (ai.opt[AIOPT_PMOBS] && wanted);
 			default:
 				return false;
 		}
@@ -841,7 +1008,13 @@ static bool autoai_valid_target(map_session_data& sd, s_autoai& ai, block_list* 
 
 	if (bl->type == BL_PC) {
 		map_session_data* tsd = reinterpret_cast<map_session_data*>(bl);
-		return ai.mode == AIMODE_PVP && map_flag_vs(sd.m) && !pc_isinvisible(tsd);
+		if (ai.mode != AIMODE_PVP || !map_flag_vs(sd.m) || pc_isinvisible(tsd))
+			return false;
+		if (ai.opt[AIOPT_PPARTY] && sd.status.party_id != 0 && tsd->status.party_id == sd.status.party_id)
+			return false;
+		if (ai.opt[AIOPT_PGUILD] && sd.status.guild_id != 0 && tsd->status.guild_id == sd.status.guild_id)
+			return false;
+		return true;
 	}
 	return false;
 }
@@ -861,6 +1034,13 @@ static int32 autoai_search_sub(block_list* bl, va_list ap) {
 			score -= 100; // Deal with whoever is hitting us first
 		else if (md->target_id != 0 && map_id2sd(md->target_id) != nullptr)
 			score += 50; // Someone else is already fighting it
+	} else if (bl->type == BL_PC) {
+		score -= 300; // PvP: players before monsters
+		if (ai.opt[AIOPT_PWEAK]) {
+			const status_data* st = status_get_status_data(*bl);
+			if (st != nullptr && st->max_hp > 0)
+				score += static_cast<int32>(static_cast<int64>(st->hp) * 100 / st->max_hp) - distance_bl(&sd, bl);
+		}
 	}
 
 	if (search->best == nullptr || score < search->best_score) {
@@ -925,6 +1105,12 @@ static int32 autoai_loot_sub(block_list* bl, va_list ap) {
 	if (search->ai->ignored.count(bl->id))
 		return 0;
 
+	// Loot list: mode 2 picks up only listed items, mode 3 everything else
+	bool listed = search->ai->lootlist.count(fitem->item.nameid) > 0;
+	int32 mode = search->ai->opt[AIOPT_LOOT];
+	if ((mode == 2 && !listed) || (mode == 3 && listed))
+		return 0;
+
 	t_tick tick = gettick();
 	bool mine = fitem->first_get_charid == 0 || fitem->first_get_charid == sd.status.char_id
 		|| DIFF_TICK(tick, fitem->first_get_tick) >= 0;
@@ -941,13 +1127,13 @@ static int32 autoai_loot_sub(block_list* bl, va_list ap) {
 
 /// Walks to and picks up loot. Returns true while busy looting.
 static bool autoai_loot(map_session_data& sd, s_autoai& ai, t_tick tick) {
-	if (pc_getpercentweight(sd) >= AI_STOP_WEIGHT_PERCENT)
+	if (pc_getpercentweight(sd) >= ai.opt[AIOPT_LOOTWEIGHT])
 		return false;
 
 	block_list* item = ai.loot_id ? map_id2bl(ai.loot_id) : nullptr;
 	if (item == nullptr || item->type != BL_ITEM || item->m != sd.m) {
 		s_autoai_search search = { &sd, &ai, nullptr, 0 };
-		map_foreachinallrange(autoai_loot_sub, &sd, AI_SEARCH_RANGE, BL_ITEM, &search);
+		map_foreachinallrange(autoai_loot_sub, &sd, ai.opt[AIOPT_LOOTRANGE], BL_ITEM, &search);
 		item = search.best;
 		if (item == nullptr) {
 			ai.loot_id = 0;
@@ -991,13 +1177,151 @@ static void autoai_roam(map_session_data& sd) {
 	}
 }
 
+struct s_autoai_near {
+	map_session_data* sd;
+	s_autoai* ai;
+	int32 bosses;   // Bosses / MVPs not marked "hunt"
+	int32 players;  // Other players
+	int32 enemies;  // Players the PvP AI would fight
+};
+
+static int32 autoai_near_sub(block_list* bl, va_list ap) {
+	s_autoai_near* near = va_arg(ap, s_autoai_near*);
+	map_session_data& sd = *near->sd;
+
+	if (bl->id == sd.id || bl->prev == nullptr || status_isdead(*bl))
+		return 0;
+	if (bl->type == BL_MOB) {
+		mob_data* md = reinterpret_cast<mob_data*>(bl);
+		auto rule = near->ai->mob_rules.find(md->mob_id);
+		if (md->get_bosstype() != BOSSTYPE_NONE && (rule == near->ai->mob_rules.end() || rule->second != AIRULE_HUNT))
+			near->bosses++;
+	} else if (bl->type == BL_PC) {
+		map_session_data* tsd = reinterpret_cast<map_session_data*>(bl);
+		if (pc_isinvisible(tsd))
+			return 0;
+		near->players++;
+		if (near->ai->mode == AIMODE_PVP && autoai_valid_target(sd, *near->ai, bl))
+			near->enemies++;
+	}
+	return 0;
+}
+
+/// Teleports away from bosses, other players, or too many PvP enemies. Returns true if it teleported.
+static bool autoai_avoid(map_session_data& sd, s_autoai& ai, t_tick tick) {
+	bool boss = ai.opt[AIOPT_AVOIDBOSS] != 0;
+	int32 pc_range = ai.opt[AIOPT_AVOIDPC];
+	int32 run_at = ai.mode == AIMODE_PVP ? ai.opt[AIOPT_PRUN] : 0;
+	if (!boss && pc_range <= 0 && run_at <= 0)
+		return false;
+	if (DIFF_TICK(tick, ai.next_flee) < 0)
+		return false;
+
+	if (boss || run_at > 0) {
+		s_autoai_near near = { &sd, &ai, 0, 0, 0 };
+		map_foreachinallrange(autoai_near_sub, &sd, AI_SEARCH_RANGE, (boss ? BL_MOB : 0) | (run_at > 0 ? BL_PC : 0), &near);
+		if ((boss && near.bosses > 0) || (run_at > 0 && near.enemies >= run_at))
+			return autoai_teleport(sd, ai, tick);
+	}
+	// Not in PvP: another player nearby (to share the map, or a GM watching)
+	if (pc_range > 0 && ai.mode != AIMODE_PVP) {
+		s_autoai_near near = { &sd, &ai, 0, 0, 0 };
+		map_foreachinallrange(autoai_near_sub, &sd, pc_range, BL_PC, &near);
+		if (near.players > 0)
+			return autoai_teleport(sd, ai, tick);
+	}
+	return false;
+}
+
+/// Sits down to recover HP / SP when low; stands up when full or hit. Returns true while resting.
+static bool autoai_rest(map_session_data& sd, s_autoai& ai) {
+	const status_data& st = sd.battle_status;
+	int32 hp = st.max_hp > 0 ? static_cast<int32>(static_cast<int64>(st.hp) * 100 / st.max_hp) : 100;
+	int32 sp = st.max_sp > 0 ? static_cast<int32>(static_cast<int64>(st.sp) * 100 / st.max_sp) : 100;
+	int32 sit_hp = ai.opt[AIOPT_SITHP], sit_sp = ai.opt[AIOPT_SITSP];
+
+	if (!ai.resting) {
+		bool low = (sit_hp > 0 && hp < sit_hp) || (sit_sp > 0 && sp < sit_sp);
+		if (!low || ai.target_id != 0 || sd.ud.walktimer != INVALID_TIMER)
+			return false;
+		ai.resting = true;
+		ai.rest_hp = st.hp;
+	}
+
+	bool full = (sit_hp <= 0 || hp >= AI_REST_UNTIL) && (sit_sp <= 0 || sp >= AI_REST_UNTIL);
+	if (full || st.hp < ai.rest_hp) {
+		// Rested, or something is hitting us: back to work
+		ai.resting = false;
+		if (pc_issit(&sd))
+			pc_setstand(&sd, true);
+		return false;
+	}
+	ai.rest_hp = st.hp;
+	if (!pc_issit(&sd)) {
+		unit_stop_walking(&sd, USW_FIXPOS);
+		pc_setsit(&sd);
+		skill_sit(&sd, true);
+		clif_sitting(sd);
+	}
+	return true;
+}
+
+/// HP is under the potion line and none of the potions is in the bag
+static bool autoai_out_of_potions(map_session_data& sd, const s_autoai& ai) {
+	const status_data& st = sd.battle_status;
+	if (ai.hp_pct <= 0 || st.max_hp == 0 || static_cast<int64>(st.hp) * 100 / st.max_hp >= ai.hp_pct)
+		return false;
+	if (!ai.hp_items.empty()) {
+		for (t_itemid id : ai.hp_items)
+			if (pc_search_inventory(&sd, id) >= 0)
+				return false;
+		return true;
+	}
+	for (t_itemid id : ai_hp_potions)
+		if (pc_search_inventory(&sd, id) >= 0)
+			return false;
+	return true;
+}
+
+/// Goes to the save point, then stops the AI
+static void autoai_go_home_and_stop(map_session_data& sd, const char* reason) {
+	unit_stop_attack(&sd);
+	unit_stop_walking(&sd, USW_FIXPOS);
+	pc_setpos_savepoint(sd, CLR_TELEPORT);
+	autoai_stop(sd, reason);
+}
+
 static void autoai_think(map_session_data& sd, s_autoai& ai, t_tick tick) {
 	// Still loading a map / warping
 	if (!sd.state.active || sd.prev == nullptr || sd.state.warping || sd.state.changemap)
 		return;
 
 	if (pc_isdead(&sd)) {
-		autoai_stop(sd, "you died");
+		if (!ai.opt[AIOPT_ONDEATH]) {
+			autoai_stop(sd, "you died");
+			return;
+		}
+		if (ai.dead_since == 0) {
+			ai.dead_since = tick;
+			ai.deaths++;
+			ai.resting = false;
+			ai.target_id = 0;
+			ai.loot_id = 0;
+			if (ai.opt[AIOPT_MAXDEATH] > 0 && ai.deaths >= ai.opt[AIOPT_MAXDEATH]) {
+				char msg[CHAT_SIZE_MAX];
+				safesnprintf(msg, sizeof(msg), "you died %d times", ai.deaths);
+				autoai_stop(sd, msg);
+				return;
+			}
+		}
+		if (DIFF_TICK(tick, ai.dead_since) < AI_RESPAWN_DELAY)
+			return;
+		// Respawn at the save point, rest there, then the save trip warps back to the hunt
+		ai.dead_since = 0;
+		pc_respawn(&sd, CLR_OUTSIGHT);
+		ai.at_save = true;
+		ai.resume_at = tick + AI_SAVE_REST;
+		autoai_message(sd, "AI: you died; resting at the save point, then back to the hunt.");
 		return;
 	}
 	if (ai.at_save) {
@@ -1009,7 +1333,10 @@ static void autoai_think(map_session_data& sd, s_autoai& ai, t_tick tick) {
 		return;
 	}
 	if (pc_getpercentweight(sd) >= AI_STOP_WEIGHT_PERCENT) {
-		autoai_stop(sd, "you are overweight");
+		if (ai.opt[AIOPT_OVERWEIGHT])
+			autoai_go_home_and_stop(sd, "you are overweight");
+		else
+			autoai_stop(sd, "you are overweight");
 		return;
 	}
 	if (ai.mode == AIMODE_PVP && !map_flag_vs(sd.m)) {
@@ -1024,6 +1351,14 @@ static void autoai_think(map_session_data& sd, s_autoai& ai, t_tick tick) {
 		return;
 	if (autoai_save_trip(sd, ai, tick))
 		return;
+	if (autoai_potions(sd, ai, tick))
+		return;
+	if (ai.opt[AIOPT_NOPOTS] && autoai_out_of_potions(sd, ai)) {
+		autoai_go_home_and_stop(sd, "out of potions");
+		return;
+	}
+	if (autoai_rest(sd, ai))
+		return;
 	if (pc_issit(&sd))
 		pc_setstand(&sd, true);
 
@@ -1032,9 +1367,9 @@ static void autoai_think(map_session_data& sd, s_autoai& ai, t_tick tick) {
 		ai.ignore_since = tick;
 	}
 
-	if (autoai_potions(sd, ai, tick))
-		return;
 	if (autoai_flee(sd, ai, tick))
+		return;
+	if (autoai_avoid(sd, ai, tick))
 		return;
 	if (ai.mode != AIMODE_ROAM && autoai_buff_items(sd, ai, tick))
 		return;
@@ -1053,7 +1388,7 @@ static void autoai_think(map_session_data& sd, s_autoai& ai, t_tick tick) {
 		ai.target_id = 0;
 
 	// Pick up loot between fights
-	if (target == nullptr && (ai.mode == AIMODE_HUNT || ai.mode == AIMODE_GATHER) && autoai_loot(sd, ai, tick)) {
+	if (target == nullptr && ai.opt[AIOPT_LOOT] && (ai.mode == AIMODE_HUNT || ai.mode == AIMODE_GATHER) && autoai_loot(sd, ai, tick)) {
 		ai.last_engage = tick;
 		return;
 	}
@@ -1129,12 +1464,20 @@ static TIMER_FUNC(autoai_timer) {
 //   hp|sp <percent> <id,...>   potions in order (none = default list), percent -1 = off
 //   return <minutes>           rest at the save point every N minutes, 0 = never
 //   safety <idle s> <hp %> <sp %>  idle teleport (0 = default), escape teleport (0 = off)
+//   opt <key> <value>          one option from ai_opt_info (loot, ondeath, sithp, pparty...)
+//   mobs <id:rule,...>         replace the monster rules (1 = hunt, 2 = avoid)
+//   gather <id,...>            replace the plants to gather (none = all)
+//   lootlist <id,...>          replace the loot list (items, see option loot)
 // Server -> client 0x0cf1: <cmd>.W <len>.W <open>.B <text>.?B, "key=value" lines.
+//   Besides the settings: deaths=<n> while running, then the monsters that spawn on the
+//   player's map, one "mob=<id>,<level>,<count>,<flags>,<name>" line each
+//   (flags: 1 boss or MVP, 2 aggressive, 4 plant).
 
 static std::string autoai_window_state(map_session_data& sd) {
 	s_autoai settings = {};
 	autoai_potion_load(sd, settings);
 	autoai_safety_load(sd, settings);
+	autoai_settings_load(sd, settings);
 
 	auto running = autoai_db.find(sd.id);
 	std::string skills, buffs;
@@ -1157,6 +1500,55 @@ static std::string autoai_window_state(map_session_data& sd) {
 	out += "fleehp=" + std::to_string(settings.flee_hp) + "\n";
 	out += "fleesp=" + std::to_string(settings.flee_sp) + "\n";
 	out += "max=" + std::to_string(AUTOAI_MAX_SKILLS) + "," + std::to_string(AUTOAI_MAX_BUFFITEMS) + "," + std::to_string(AI_MAX_POTIONS) + "\n";
+
+	std::string opts;
+	for (int32 i = 0; i < AIOPT_MAX; i++)
+		opts += (opts.empty() ? "" : ",") + std::string(ai_opt_info[i].key) + ":" + std::to_string(settings.opt[i]);
+	out += "opt=" + opts + "\n";
+
+	std::string rules, gather;
+	for (const auto& r : settings.mob_rules)
+		rules += (rules.empty() ? "" : ",") + std::to_string(r.first) + ":" + std::to_string(r.second);
+	for (int32 id : settings.gather)
+		gather += (gather.empty() ? "" : ",") + std::to_string(id);
+	out += "mobs=" + rules + "\n";
+	out += "gather=" + gather + "\n";
+	std::string loot;
+	for (t_itemid id : settings.lootlist)
+		loot += (loot.empty() ? "" : ",") + std::to_string(id);
+	out += "lootlist=" + loot + "\n";
+	out += "deaths=" + std::to_string(running != autoai_db.end() ? running->second.deaths : 0) + "\n";
+
+	// Monsters that spawn on this map, by id
+	out += "maplist=\n";
+	map_data* mapdata = map_getmapdata(sd.m);
+	if (mapdata != nullptr) {
+		std::vector<std::pair<int32, int32>> counts; // mob id, how many, in spawn order
+		for (int32 i = 0; i < MAX_MOB_LIST_PER_MAP; i++) {
+			const spawn_data* spawn = mapdata->moblist[i];
+			if (spawn == nullptr || spawn->id <= 0)
+				continue;
+			auto it = std::find_if(counts.begin(), counts.end(), [&](const auto& c) { return c.first == spawn->id; });
+			if (it == counts.end())
+				counts.emplace_back(spawn->id, spawn->num);
+			else
+				it->second += spawn->num;
+		}
+		for (const auto& c : counts) {
+			std::shared_ptr<s_mob_db> db = mob_db.find(c.first);
+			if (db == nullptr)
+				continue;
+			int32 flags = 0;
+			if (db->get_bosstype() != BOSSTYPE_NONE)
+				flags |= 1;
+			if (status_has_mode(&db->status, MD_AGGRESSIVE))
+				flags |= 2;
+			if (db->status.race == RC_PLANT && !status_has_mode(&db->status, MD_CANMOVE) && !status_has_mode(&db->status, MD_CANATTACK))
+				flags |= 4;
+			out += "mob=" + std::to_string(c.first) + "," + std::to_string(db->lv) + "," + std::to_string(c.second) + ","
+				+ std::to_string(flags) + "," + db->jname + "\n";
+		}
+	}
 	return out;
 }
 
@@ -1269,6 +1661,54 @@ static void autoai_window_command(map_session_data& sd, const std::string& line)
 	} else if (!strcmp(cmd, "return")) {
 		if (!autoai_return_set(sd, atoi(args.c_str()), error, sizeof(error)))
 			fail();
+	} else if (!strcmp(cmd, "opt")) {
+		char key[16] = "";
+		int32 value = 0;
+		if (sscanf(args.c_str(), "%15s %d", key, &value) != 2)
+			return;
+		int32 i = autoai_opt_index(key);
+		if (i < 0)
+			return;
+		int32 opts[AIOPT_MAX];
+		autoai_opts_load(sd, opts);
+		opts[i] = cap_value(value, ai_opt_info[i].min, ai_opt_info[i].max);
+		autoai_opts_save(sd, opts);
+		auto it = autoai_db.find(sd.id);
+		if (it != autoai_db.end())
+			std::copy(opts, opts + AIOPT_MAX, it->second.opt);
+	} else if (!strcmp(cmd, "mobs")) {
+		std::string str;
+		size_t n = 0;
+		for (const auto& p : autoai_pairs(args)) {
+			if (n >= AI_MAX_MOB_RULES)
+				break;
+			if ((p.second != AIRULE_HUNT && p.second != AIRULE_AVOID) || mob_db.find(p.first) == nullptr)
+				continue;
+			str += (str.empty() ? "" : ",") + std::to_string(p.first) + ":" + std::to_string(p.second);
+			n++;
+		}
+		pc_setglobalreg_str(&sd, add_str(AI_MOBS_VAR), str.c_str());
+		auto it = autoai_db.find(sd.id);
+		if (it != autoai_db.end())
+			autoai_rules_load(sd, it->second);
+	} else if (!strcmp(cmd, "gather")) {
+		std::vector<t_itemid> ids;
+		for (t_itemid id : autoai_itemlist_parse(args.c_str(), AI_MAX_GATHER))
+			if (mob_db.find(static_cast<uint32>(id)) != nullptr)
+				ids.push_back(id);
+		pc_setglobalreg_str(&sd, add_str(AI_GATHER_VAR), autoai_itemlist_string(ids).c_str());
+		auto it = autoai_db.find(sd.id);
+		if (it != autoai_db.end())
+			autoai_rules_load(sd, it->second);
+	} else if (!strcmp(cmd, "lootlist")) {
+		std::vector<t_itemid> ids;
+		for (t_itemid id : autoai_itemlist_parse(args.c_str(), AI_MAX_LOOT))
+			if (item_db.find(id) != nullptr)
+				ids.push_back(id);
+		pc_setglobalreg_str(&sd, add_str(AI_LOOT_VAR), autoai_itemlist_string(ids).c_str());
+		auto it = autoai_db.find(sd.id);
+		if (it != autoai_db.end())
+			autoai_rules_load(sd, it->second);
 	} else if (!strcmp(cmd, "safety")) {
 		int32 idle = 0, fhp = 0, fsp = 0;
 		sscanf(args.c_str(), "%d %d %d", &idle, &fhp, &fsp);
