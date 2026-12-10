@@ -165,7 +165,7 @@ BUILDIN_FUNC(aibuffitemclear)
 	return SCRIPT_CMD_SUCCESS;
 }
 
-/// aipotion "<hp|sp>",<item id: 0 = best in inventory>,<percent: 1-99, 0 = default, -1 = never>{,<char id>};
+/// aipotion "<hp|sp>",<item id: 0 = best in inventory (replaces the whole potion list)>,<percent: 1-99, 0 = default, -1 = never>{,<char id>};
 BUILDIN_FUNC(aipotion)
 {
 	map_session_data* sd;
@@ -181,7 +181,10 @@ BUILDIN_FUNC(aipotion)
 		script_pushint(st, 0);
 		return SCRIPT_CMD_FAILURE;
 	}
-	if (!autoai_potion_set(*sd, !strcmpi(type, "sp"), static_cast<t_itemid>(script_getnum(st, 3)), script_getnum(st, 4), error, sizeof(error))) {
+	std::vector<t_itemid> items;
+	if (script_getnum(st, 3) > 0)
+		items.push_back(static_cast<t_itemid>(script_getnum(st, 3)));
+	if (!autoai_potion_set(*sd, !strcmpi(type, "sp"), items, script_getnum(st, 4), error, sizeof(error))) {
 		clif_displaymessage(sd->fd, error);
 		script_pushint(st, 0);
 		return SCRIPT_CMD_SUCCESS;
@@ -207,5 +210,19 @@ BUILDIN_FUNC(aireturn)
 		return SCRIPT_CMD_SUCCESS;
 	}
 	script_pushint(st, 1);
+	return SCRIPT_CMD_SUCCESS;
+}
+
+/// aiwindow({<char id>}) -> 1 if the player's client has the AI window and it was opened,
+/// 0 if it has none (then use the NPC panel).
+BUILDIN_FUNC(aiwindow)
+{
+	map_session_data* sd;
+
+	if (!script_charid2sd(2, sd)) {
+		script_pushint(st, 0);
+		return SCRIPT_CMD_SUCCESS;
+	}
+	script_pushint(st, autoai_window_open(*sd) ? 1 : 0);
 	return SCRIPT_CMD_SUCCESS;
 }

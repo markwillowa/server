@@ -11,6 +11,8 @@
 #define AUTOAI_HPP
 
 #include <common/cbasetypes.hpp>
+#include <vector>
+
 #include <common/mmo.hpp> // t_itemid
 
 class map_session_data;
@@ -56,8 +58,17 @@ bool autoai_buffitem_add(map_session_data& sd, t_itemid item, int32 minutes, cha
 bool autoai_buffitem_remove(map_session_data& sd, t_itemid item);
 void autoai_buffitem_clear(map_session_data& sd);
 
-/// Potions: item 0 = default list; percent 0 = default, -1 = off
-bool autoai_potion_set(map_session_data& sd, bool sp, t_itemid item, int32 percent, char* error, size_t error_len);
+/// Potions, used first to last (empty = default list); percent 0 = default, -1 = off
+bool autoai_potion_set(map_session_data& sd, bool sp, const std::vector<t_itemid>& items, int32 percent, char* error, size_t error_len);
+
+/// Idle teleport after N seconds (0 = default), escape teleport below HP/SP % (0 = off)
+bool autoai_safety_set(map_session_data& sd, int32 idle_seconds, int32 flee_hp, int32 flee_sp, char* error, size_t error_len);
+
+/// AI window (roBrowser client, packets 0x0cf0 / 0x0cf1)
+/// Opens the window if the player's client has one; false means use the NPC panel instead.
+bool autoai_window_open(map_session_data& sd);
+void autoai_window_send(map_session_data& sd, bool open);
+void autoai_parse_window(int32 fd, map_session_data* sd);
 
 /// Minutes between save point trips, 0 = never
 bool autoai_return_set(map_session_data& sd, int32 minutes, char* error, size_t error_len);

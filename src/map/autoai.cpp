@@ -15,12 +15,14 @@
 #include <common/nullpo.hpp>
 #include <common/random.hpp>
 #include <common/showmsg.hpp>
+#include <common/socket.hpp>
 #include <common/strlib.hpp>
 #include <common/timer.hpp>
 #include <common/utils.hpp>
 
 #include "battle.hpp"
 #include "clif.hpp"
+#include "npc.hpp"
 #include "itemdb.hpp"
 #include "map.hpp"
 #include "mob.hpp"
@@ -40,7 +42,12 @@ static const int32 AI_SEARCH_RANGE = 14;         // Cells to look for targets an
 static const int32 AI_ROAM_STEP = 12;            // Max cells per random roam walk
 static const t_tick AI_TARGET_GIVEUP = 20000;    // Drop a target we could not kill in this time
 static const t_tick AI_LOOT_GIVEUP = 6000;       // Drop an item we could not reach in this time
-static const t_tick AI_IDLE_TELEPORT = 15000;    // Teleport after this long with nothing to fight
+static const int32 AI_IDLE_TELEPORT = 15;        // Default seconds with nothing to fight before teleporting
+static const int32 AI_IDLE_MIN = 5;              // Idle teleport limits, in seconds
+static const int32 AI_IDLE_MAX = 120;
+static const int32 AI_FLEE_MAX = 90;             // Highest HP/SP % that can trigger an escape teleport
+static const t_tick AI_FLEE_DELAY = 3000;        // Least time between two escape teleports
+static const size_t AI_MAX_POTIONS = 3;          // Potions per HP/SP list, used first to last
 static const t_tick AI_IGNORE_RESET = 30000;     // Forget ignored targets/items after this
 static const t_tick AI_POTION_DELAY = 600;
 static const int32 AI_HP_POTION_PERCENT = 50;
@@ -60,11 +67,24 @@ static const t_itemid ai_sp_potions[] = { 505 }; // Blue Potion
 
 static const char* AI_SKILL_VAR = "AI_SKILLS$";
 static const char* AI_BUFFITEM_VAR = "AI_BUFFITEMS$";
-// Potion settings. Item 0 = use the default list. Percent 0 = default, -1 = never drink.
+// Potion settings. Empty list = the default list. Percent 0 = default, -1 = never drink.
+// AI_HPPOT / AI_SPPOT hold a single item from before the lists; read once, then cleared.
+static const char* AI_HP_LIST_VAR = "AI_HPPOTS$";
+static const char* AI_SP_LIST_VAR = "AI_SPPOTS$";
 static const char* AI_HP_ITEM_VAR = "AI_HPPOT";
 static const char* AI_HP_PCT_VAR = "AI_HPPCT";
 static const char* AI_SP_ITEM_VAR = "AI_SPPOT";
 static const char* AI_SP_PCT_VAR = "AI_SPPCT";
+// Safety: seconds without a target before teleporting (0 = default), escape teleport below HP/SP % (0 = off)
+static const char* AI_IDLE_VAR = "AI_IDLE";
+static const char* AI_FLEE_HP_VAR = "AI_FLEEHP";
+static const char* AI_FLEE_SP_VAR = "AI_FLEESP";
+// Last "keep playing after logout" choice, shown in the AI window (0 = keep, 1 = stop at logout)
+static const char* AI_LOGOUT_STOP_VAR = "AI_LOGOUTSTOP";
+
+// AI window (roBrowser): client -> server text commands arrive as 0x0cf0 (registered in clif.cpp),
+// the settings go back as 0x0cf1
+static const uint16 AI_PACKET_STATE = 0x0cf1;
 // Minutes between trips to the save point, 0 = never
 static const char* AI_RETURN_VAR = "AI_RETURN";
 
@@ -87,8 +107,11 @@ struct s_autoai {
 	int16 m;
 	bool offline;
 	bool keep_offline; // Keep playing after the client disconnects
-	t_itemid hp_item, sp_item;
+	std::vector<t_itemid> hp_items, sp_items; // Empty: default list
 	int32 hp_pct, sp_pct; // -1: never drink
+	t_tick idle_teleport;
+	int32 flee_hp, flee_sp; // 0: off
+	t_tick next_flee;
 	// Return to save point
 	t_tick return_interval; // 0: never
 	t_tick next_return;
@@ -110,6 +133,8 @@ struct s_autoai {
 
 // Keyed by account id (the player's block id)
 static std::unordered_map<int32, s_autoai> autoai_db;
+// Players whose client has the AI window (it said hello); the rest get the NPC panel
+static std::unordered_set<int32> autoai_window_clients;
 static int32 autoai_timer_id = INVALID_TIMER;
 
 // --- Helpers ----------------------------------------------------------------
@@ -233,13 +258,61 @@ static void autoai_buffitem_save(map_session_data& sd, const std::vector<s_autoa
 	}
 }
 
+static std::vector<t_itemid> autoai_itemlist_parse(const char* str, size_t max) {
+	std::vector<t_itemid> list;
+
+	if (str == nullptr)
+		return list;
+	const char* p = str;
+	while (*p && list.size() < max) {
+		uint32 id = static_cast<uint32>(strtoul(p, nullptr, 10));
+		if (id > 0 && std::find(list.begin(), list.end(), id) == list.end())
+			list.push_back(static_cast<t_itemid>(id));
+		p = strchr(p, ',');
+		if (p == nullptr)
+			break;
+		p++;
+	}
+	return list;
+}
+
+static std::string autoai_itemlist_string(const std::vector<t_itemid>& list) {
+	std::string str;
+
+	for (t_itemid id : list) {
+		if (!str.empty())
+			str += ",";
+		str += std::to_string(id);
+	}
+	return str;
+}
+
+static std::vector<t_itemid> autoai_potion_list(map_session_data& sd, bool sp) {
+	std::vector<t_itemid> list = autoai_itemlist_parse(pc_readglobalreg_str(&sd, add_str(sp ? AI_SP_LIST_VAR : AI_HP_LIST_VAR)), AI_MAX_POTIONS);
+
+	if (list.empty()) {
+		// Single potion saved before the lists existed
+		t_itemid old = static_cast<t_itemid>(pc_readglobalreg(&sd, add_str(sp ? AI_SP_ITEM_VAR : AI_HP_ITEM_VAR)));
+		if (old != 0)
+			list.push_back(old);
+	}
+	return list;
+}
+
 static void autoai_potion_load(map_session_data& sd, s_autoai& ai) {
-	ai.hp_item = static_cast<t_itemid>(pc_readglobalreg(&sd, add_str(AI_HP_ITEM_VAR)));
-	ai.sp_item = static_cast<t_itemid>(pc_readglobalreg(&sd, add_str(AI_SP_ITEM_VAR)));
+	ai.hp_items = autoai_potion_list(sd, false);
+	ai.sp_items = autoai_potion_list(sd, true);
 	int32 hp = static_cast<int32>(pc_readglobalreg(&sd, add_str(AI_HP_PCT_VAR)));
 	int32 sp = static_cast<int32>(pc_readglobalreg(&sd, add_str(AI_SP_PCT_VAR)));
 	ai.hp_pct = hp == 0 ? AI_HP_POTION_PERCENT : (hp < 0 ? -1 : hp);
 	ai.sp_pct = sp == 0 ? AI_SP_POTION_PERCENT : (sp < 0 ? -1 : sp);
+}
+
+static void autoai_safety_load(map_session_data& sd, s_autoai& ai) {
+	int32 idle = static_cast<int32>(pc_readglobalreg(&sd, add_str(AI_IDLE_VAR)));
+	ai.idle_teleport = static_cast<t_tick>(idle > 0 ? cap_value(idle, AI_IDLE_MIN, AI_IDLE_MAX) : AI_IDLE_TELEPORT) * 1000;
+	ai.flee_hp = cap_value(static_cast<int32>(pc_readglobalreg(&sd, add_str(AI_FLEE_HP_VAR))), 0, AI_FLEE_MAX);
+	ai.flee_sp = cap_value(static_cast<int32>(pc_readglobalreg(&sd, add_str(AI_FLEE_SP_VAR))), 0, AI_FLEE_MAX);
 }
 
 // --- Start / stop -----------------------------------------------------------
@@ -279,6 +352,8 @@ bool autoai_start(map_session_data& sd, e_autoai_mode mode, bool keep_offline, c
 	for (auto& b : ai.buffitems)
 		b.next_use = tick;
 	autoai_potion_load(sd, ai);
+	autoai_safety_load(sd, ai);
+	ai.next_flee = tick;
 	ai.return_interval = static_cast<t_tick>(cap_value(static_cast<int32>(pc_readglobalreg(&sd, add_str(AI_RETURN_VAR))), 0, AI_RETURN_MAX)) * 60000;
 	ai.next_return = tick + ai.return_interval;
 	ai.at_save = false;
@@ -286,6 +361,7 @@ bool autoai_start(map_session_data& sd, e_autoai_mode mode, bool keep_offline, c
 	ai.home_y = sd.y;
 
 	autoai_db.emplace(sd.id, std::move(ai));
+	pc_setglobalreg(&sd, add_str(AI_LOGOUT_STOP_VAR), keep_offline ? 0 : 1);
 
 	if (pc_issit(&sd))
 		pc_setstand(&sd, true);
@@ -348,6 +424,7 @@ bool autoai_on_disconnect(map_session_data& sd) {
 
 void autoai_on_quit(map_session_data& sd) {
 	autoai_db.erase(sd.id);
+	autoai_window_clients.erase(sd.id);
 }
 
 // --- Skills list ------------------------------------------------------------
@@ -464,15 +541,19 @@ void autoai_buffitem_clear(map_session_data& sd) {
 
 // --- Potions ----------------------------------------------------------------
 
-bool autoai_potion_set(map_session_data& sd, bool sp, t_itemid item, int32 percent, char* error, size_t error_len) {
-	if (item != 0) {
+bool autoai_potion_set(map_session_data& sd, bool sp, const std::vector<t_itemid>& items, int32 percent, char* error, size_t error_len) {
+	if (items.size() > AI_MAX_POTIONS) {
+		safesnprintf(error, error_len, "At most %d potions per list.", static_cast<int32>(AI_MAX_POTIONS));
+		return false;
+	}
+	for (t_itemid item : items) {
 		std::shared_ptr<item_data> id = item_db.find(item);
 		if (id == nullptr) {
 			safestrncpy(error, "Unknown item.", error_len);
 			return false;
 		}
 		if (id->type != IT_HEALING) {
-			safestrncpy(error, "That item is not a healing item.", error_len);
+			safesnprintf(error, error_len, "%s is not a healing item.", id->ename.c_str());
 			return false;
 		}
 	}
@@ -481,12 +562,39 @@ bool autoai_potion_set(map_session_data& sd, bool sp, t_itemid item, int32 perce
 		return false;
 	}
 
-	pc_setglobalreg(&sd, add_str(sp ? AI_SP_ITEM_VAR : AI_HP_ITEM_VAR), item);
+	std::vector<t_itemid> list;
+	for (t_itemid item : items)
+		if (std::find(list.begin(), list.end(), item) == list.end())
+			list.push_back(item);
+
+	pc_setglobalreg_str(&sd, add_str(sp ? AI_SP_LIST_VAR : AI_HP_LIST_VAR), autoai_itemlist_string(list).c_str());
+	pc_setglobalreg(&sd, add_str(sp ? AI_SP_ITEM_VAR : AI_HP_ITEM_VAR), 0);
 	pc_setglobalreg(&sd, add_str(sp ? AI_SP_PCT_VAR : AI_HP_PCT_VAR), percent);
 
 	auto it = autoai_db.find(sd.id);
 	if (it != autoai_db.end())
 		autoai_potion_load(sd, it->second);
+	return true;
+}
+
+// --- Safety (idle teleport, escape teleport) --------------------------------
+
+bool autoai_safety_set(map_session_data& sd, int32 idle_seconds, int32 flee_hp, int32 flee_sp, char* error, size_t error_len) {
+	if (idle_seconds != 0 && (idle_seconds < AI_IDLE_MIN || idle_seconds > AI_IDLE_MAX)) {
+		safesnprintf(error, error_len, "Idle seconds must be between %d and %d.", AI_IDLE_MIN, AI_IDLE_MAX);
+		return false;
+	}
+	if (flee_hp < 0 || flee_hp > AI_FLEE_MAX || flee_sp < 0 || flee_sp > AI_FLEE_MAX) {
+		safesnprintf(error, error_len, "Escape percent must be between 0 (off) and %d.", AI_FLEE_MAX);
+		return false;
+	}
+	pc_setglobalreg(&sd, add_str(AI_IDLE_VAR), idle_seconds);
+	pc_setglobalreg(&sd, add_str(AI_FLEE_HP_VAR), flee_hp);
+	pc_setglobalreg(&sd, add_str(AI_FLEE_SP_VAR), flee_sp);
+
+	auto it = autoai_db.find(sd.id);
+	if (it != autoai_db.end())
+		autoai_safety_load(sd, it->second);
 	return true;
 }
 
@@ -575,10 +683,10 @@ static bool autoai_potions(map_session_data& sd, s_autoai& ai, t_tick tick) {
 	};
 
 	if (ai.hp_pct > 0 && st.max_hp > 0 && static_cast<int64>(st.hp) * 100 / st.max_hp < ai.hp_pct
-		&& (ai.hp_item ? use_first(&ai.hp_item, 1) : use_first(ai_hp_potions, ARRAYLENGTH(ai_hp_potions))))
+		&& (!ai.hp_items.empty() ? use_first(ai.hp_items.data(), ai.hp_items.size()) : use_first(ai_hp_potions, ARRAYLENGTH(ai_hp_potions))))
 		return true;
 	if (ai.sp_pct > 0 && st.max_sp > 0 && static_cast<int64>(st.sp) * 100 / st.max_sp < ai.sp_pct
-		&& (ai.sp_item ? use_first(&ai.sp_item, 1) : use_first(ai_sp_potions, ARRAYLENGTH(ai_sp_potions))))
+		&& (!ai.sp_items.empty() ? use_first(ai.sp_items.data(), ai.sp_items.size()) : use_first(ai_sp_potions, ARRAYLENGTH(ai_sp_potions))))
 		return true;
 	return false;
 }
@@ -646,6 +754,28 @@ static bool autoai_buff_items(map_session_data& sd, s_autoai& ai, t_tick tick) {
 		return true;
 	}
 	return false;
+}
+
+/// Escape teleport when HP or SP is still low after the potions. Returns true if it teleported.
+static bool autoai_flee(map_session_data& sd, s_autoai& ai, t_tick tick) {
+	if ((ai.flee_hp <= 0 && ai.flee_sp <= 0) || DIFF_TICK(tick, ai.next_flee) < 0)
+		return false;
+
+	const status_data& st = sd.battle_status;
+	bool low_hp = ai.flee_hp > 0 && st.max_hp > 0 && static_cast<int64>(st.hp) * 100 / st.max_hp < ai.flee_hp;
+	bool low_sp = ai.flee_sp > 0 && st.max_sp > 0 && static_cast<int64>(st.sp) * 100 / st.max_sp < ai.flee_sp;
+	if (!low_hp && !low_sp)
+		return false;
+	if (map_getmapflag(sd.m, MF_NOTELEPORT))
+		return false;
+
+	ai.next_flee = tick + AI_FLEE_DELAY;
+	ai.target_id = 0;
+	ai.loot_id = 0;
+	ai.last_engage = tick;
+	unit_stop_attack(&sd);
+	pc_randomwarp(&sd, CLR_TELEPORT);
+	return true;
 }
 
 /// Casts a self buff from the skill list whose status is not active. Returns true if one was cast.
@@ -904,6 +1034,8 @@ static void autoai_think(map_session_data& sd, s_autoai& ai, t_tick tick) {
 
 	if (autoai_potions(sd, ai, tick))
 		return;
+	if (autoai_flee(sd, ai, tick))
+		return;
 	if (ai.mode != AIMODE_ROAM && autoai_buff_items(sd, ai, tick))
 		return;
 	if (ai.mode != AIMODE_ROAM && autoai_buffs(sd, ai, tick))
@@ -951,7 +1083,7 @@ static void autoai_think(map_session_data& sd, s_autoai& ai, t_tick tick) {
 	}
 
 	// Nothing to do here: teleport somewhere else on the map, or keep walking
-	if (ai.mode != AIMODE_ROAM && DIFF_TICK(tick, ai.last_engage) > AI_IDLE_TELEPORT
+	if (ai.mode != AIMODE_ROAM && DIFF_TICK(tick, ai.last_engage) > ai.idle_teleport
 		&& !map_getmapflag(sd.m, MF_NOTELEPORT)) {
 		ai.last_engage = tick;
 		ai.loot_id = 0;
@@ -982,6 +1114,181 @@ static TIMER_FUNC(autoai_timer) {
 		autoai_think(*sd, it->second, tick);
 	}
 	return 0;
+}
+
+// --- AI window (roBrowser) ---------------------------------------------------
+//
+// Client -> server 0x0cf0: <cmd>.W <len>.W <text>.?B, one command per packet:
+//   hello                      the client has the window (the AI Control item then opens it)
+//   get                        send the settings
+//   start <mode> <0|1>         start on this map; 1 = stop at logout
+//   stop                       stop
+//   map                        open the NPC start menu (pick a field or dungeon)
+//   skills <id:lv,...>         replace the skill list
+//   buffs <id:minutes,...>     replace the buff item list (0 minutes = when it wears off)
+//   hp|sp <percent> <id,...>   potions in order (none = default list), percent -1 = off
+//   return <minutes>           rest at the save point every N minutes, 0 = never
+//   safety <idle s> <hp %> <sp %>  idle teleport (0 = default), escape teleport (0 = off)
+// Server -> client 0x0cf1: <cmd>.W <len>.W <open>.B <text>.?B, "key=value" lines.
+
+static std::string autoai_window_state(map_session_data& sd) {
+	s_autoai settings = {};
+	autoai_potion_load(sd, settings);
+	autoai_safety_load(sd, settings);
+
+	auto running = autoai_db.find(sd.id);
+	std::string skills, buffs;
+	for (const auto& sk : autoai_skill_load(sd))
+		skills += (skills.empty() ? "" : ",") + std::to_string(sk.id) + ":" + std::to_string(sk.lv);
+	for (const auto& b : autoai_buffitem_load(sd))
+		buffs += (buffs.empty() ? "" : ",") + std::to_string(b.id) + ":" + std::to_string(b.minutes);
+
+	std::string out;
+	out += "mode=" + std::string(autoai_mode_name(autoai_get_mode(sd))) + "\n";
+	out += "logoutstop=" + std::to_string(running != autoai_db.end() ? (running->second.keep_offline ? 0 : 1)
+		: static_cast<int32>(pc_readglobalreg(&sd, add_str(AI_LOGOUT_STOP_VAR)))) + "\n";
+	out += "map=" + std::string(map_getmapdata(sd.m) ? map_getmapdata(sd.m)->name : "") + "\n";
+	out += "skills=" + skills + "\n";
+	out += "buffs=" + buffs + "\n";
+	out += "hp=" + std::to_string(settings.hp_pct) + "|" + autoai_itemlist_string(settings.hp_items) + "\n";
+	out += "sp=" + std::to_string(settings.sp_pct) + "|" + autoai_itemlist_string(settings.sp_items) + "\n";
+	out += "return=" + std::to_string(autoai_return_get(sd)) + "\n";
+	out += "idle=" + std::to_string(settings.idle_teleport / 1000) + "\n";
+	out += "fleehp=" + std::to_string(settings.flee_hp) + "\n";
+	out += "fleesp=" + std::to_string(settings.flee_sp) + "\n";
+	out += "max=" + std::to_string(AUTOAI_MAX_SKILLS) + "," + std::to_string(AUTOAI_MAX_BUFFITEMS) + "," + std::to_string(AI_MAX_POTIONS) + "\n";
+	return out;
+}
+
+void autoai_window_send(map_session_data& sd, bool open) {
+	int32 fd = sd.fd;
+	if (fd <= 0 || !session_isActive(fd))
+		return;
+
+	std::string text = autoai_window_state(sd);
+	if (text.size() > 60000)
+		text.resize(60000);
+	uint16 len = static_cast<uint16>(5 + text.size());
+
+	WFIFOHEAD(fd, len);
+	WFIFOW(fd, 0) = AI_PACKET_STATE;
+	WFIFOW(fd, 2) = len;
+	WFIFOB(fd, 4) = open ? 1 : 0;
+	memcpy(WFIFOP(fd, 5), text.data(), text.size());
+	WFIFOSET(fd, len);
+}
+
+bool autoai_window_open(map_session_data& sd) {
+	if (autoai_window_clients.find(sd.id) == autoai_window_clients.end())
+		return false;
+	autoai_window_send(sd, true);
+	return true;
+}
+
+/// Splits "a:b,c:d" into number pairs
+static std::vector<std::pair<int32, int32>> autoai_pairs(const std::string& str) {
+	std::vector<std::pair<int32, int32>> out;
+	size_t pos = 0;
+
+	while (pos < str.size()) {
+		size_t end = str.find(',', pos);
+		std::string part = str.substr(pos, end == std::string::npos ? std::string::npos : end - pos);
+		int32 a = 0, b = 0;
+		if (sscanf(part.c_str(), "%d:%d", &a, &b) == 2)
+			out.emplace_back(a, b);
+		if (end == std::string::npos)
+			break;
+		pos = end + 1;
+	}
+	return out;
+}
+
+static void autoai_window_command(map_session_data& sd, const std::string& line) {
+	char error[CHAT_SIZE_MAX] = "";
+	char cmd[16] = "";
+	sscanf(line.c_str(), "%15s", cmd);
+	std::string args = line.size() > strlen(cmd) ? line.substr(strlen(cmd) + 1) : "";
+	auto fail = [&]() { if (error[0]) autoai_message(sd, error); };
+
+	if (!strcmp(cmd, "hello")) {
+		autoai_window_clients.insert(sd.id);
+		return;
+	}
+	autoai_window_clients.insert(sd.id);
+
+	if (!strcmp(cmd, "get")) {
+		// just the reply below
+	} else if (!strcmp(cmd, "start")) {
+		char mode[16] = "";
+		int32 logout_stop = 0;
+		sscanf(args.c_str(), "%15s %d", mode, &logout_stop);
+		e_autoai_mode m = autoai_mode_from_name(mode);
+		if (!autoai_start(sd, m, logout_stop == 0, error, sizeof(error)))
+			fail();
+		else {
+			safesnprintf(error, sizeof(error), "AI started: %s on this map. %s", autoai_mode_name(m),
+				logout_stop == 0 ? "It keeps playing after you log out." : "It stops when you log out.");
+			autoai_message(sd, error);
+		}
+	} else if (!strcmp(cmd, "stop")) {
+		autoai_stop(sd, "stopped from the AI window");
+	} else if (!strcmp(cmd, "map")) {
+		if (sd.npc_id == 0 && npc_name2id("AI_Menu") != nullptr)
+			npc_event(&sd, "AI_Menu::OnStartMenu", 0);
+		return;
+	} else if (!strcmp(cmd, "skills")) {
+		std::vector<s_autoai_skill> list;
+		for (const auto& p : autoai_pairs(args)) {
+			if (list.size() >= AUTOAI_MAX_SKILLS)
+				break;
+			uint16 id = static_cast<uint16>(p.first);
+			if (autoai_skill_usable_name(id) == nullptr || pc_checkskill(&sd, id) <= 0)
+				continue;
+			uint16 lv = static_cast<uint16>(cap_value(p.second, 1, static_cast<int32>(pc_checkskill(&sd, id))));
+			bool dup = false;
+			for (const auto& s : list)
+				dup |= s.id == id;
+			if (!dup)
+				list.push_back({ id, lv });
+		}
+		autoai_skill_save(sd, list);
+	} else if (!strcmp(cmd, "buffs")) {
+		autoai_buffitem_clear(sd);
+		for (const auto& p : autoai_pairs(args)) {
+			if (!autoai_buffitem_add(sd, static_cast<t_itemid>(p.first), p.second, error, sizeof(error))) {
+				fail();
+				break;
+			}
+		}
+	} else if (!strcmp(cmd, "hp") || !strcmp(cmd, "sp")) {
+		int32 pct = 0;
+		char ids[128] = "";
+		sscanf(args.c_str(), "%d %127s", &pct, ids);
+		if (!autoai_potion_set(sd, cmd[0] == 's', autoai_itemlist_parse(ids, AI_MAX_POTIONS + 1), pct, error, sizeof(error)))
+			fail();
+	} else if (!strcmp(cmd, "return")) {
+		if (!autoai_return_set(sd, atoi(args.c_str()), error, sizeof(error)))
+			fail();
+	} else if (!strcmp(cmd, "safety")) {
+		int32 idle = 0, fhp = 0, fsp = 0;
+		sscanf(args.c_str(), "%d %d %d", &idle, &fhp, &fsp);
+		if (!autoai_safety_set(sd, idle, fhp, fsp, error, sizeof(error)))
+			fail();
+	} else {
+		return;
+	}
+	autoai_window_send(sd, false);
+}
+
+void autoai_parse_window(int32 fd, map_session_data* sd) {
+	if (sd == nullptr)
+		return;
+	uint16 len = RFIFOW(fd, 2);
+	if (len <= 4)
+		return;
+	const char* text = RFIFOCP(fd, 4);
+	size_t n = strnlen(text, len - 4);
+	autoai_window_command(*sd, std::string(text, n));
 }
 
 void do_init_autoai() {

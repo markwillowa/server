@@ -25848,6 +25848,9 @@ void packetdb_readdb(){
 #include "clif_packetdb.hpp"
 #include "clif_shuffle.hpp"
 
+	// Auto AI window (roBrowser): settings commands from the client
+	packetdb_addpacket(0x0cf0, -1, autoai_parse_window, 2, 4, 0);
+
 	ShowStatus("Using packet version: " CL_WHITE "%d" CL_RESET ".\n", PACKETVER);
 
 #ifdef PACKET_OBFUSCATION

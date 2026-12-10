@@ -16907,8 +16907,8 @@ Body:
     Buy: 10000
 
 ##### Auto AI #####
-  - Id: 990001
-    AegisName: AI_Control
+  - Id: 7350
+    AegisName: Pass
     Name: AI Control
     Type: Usable
     Weight: 0
@@ -16923,4 +16923,5 @@ Body:
       NoMail: true
       NoAuction: true
     Script: |
-      doevent "AI_Menu::OnAIMenu";
+      if (!aiwindow())
+        doevent "AI_Menu::OnAIMenu";

@@ -1,10 +1,12 @@
 //===== rAthena Script =======================================
 //= AI Control panel
 //===== Description: =========================================
-//= Opened with the "AI Control" item (id 990001, never used up,
-//= cannot be dropped or traded). Every character gets one at
-//= login if it has none; put it on the hotkey bar (F1-F9) to
-//= open the panel with one key.
+//= Opened with the "AI Control" item (id 7350, never used up,
+//= cannot be dropped or traded). On the roBrowser client the item
+//= (and Alt+B) opens the AI Control window instead, whose
+//= "Choose map" button runs OnStartMenu here. Other clients get
+//= this panel. Every character gets one at login if it has
+//= none; put it on the hotkey bar (F1-F9) to open it with one key.
 //=
 //= From the panel the player:
 //=  - starts the AI (what to do, what happens at logout, where)
@@ -32,6 +34,13 @@ OnPCLoginEvent:
 		getitem .item, 1;
 	end;
 
+// Start flow only (the AI window's "Choose map" button)
+OnStartMenu:
+	if (aimode() != "none")
+		end;
+	callsub L_Start;
+	close;
+
 OnAIMenu:
 	while (1) {
 		.@mode$ = aimode();
@@ -43,8 +52,8 @@ OnAIMenu:
 		else
 			mes "Status: ^00AA00running (" + .@mode$ + ")^000000";
 		mes "Skills: " + .@nskills + " / Buff items: " + .@nbuffs;
-		mes "HP: " + callsub(L_PotionText, AI_HPPOT, AI_HPPCT, 50);
-		mes "SP: " + callsub(L_PotionText, AI_SPPOT, AI_SPPCT, 20);
+		mes "HP: " + callsub(L_PotionText, AI_HPPOTS$, AI_HPPOT, AI_HPPCT, 50);
+		mes "SP: " + callsub(L_PotionText, AI_SPPOTS$, AI_SPPOT, AI_SPPCT, 20);
 		mes "Rest at save point: " + (AI_RETURN ? "every " + AI_RETURN + " min" : "never");
 		.@c = select(((.@mode$ == "none") ? "^0000FFStart AI^000000" : "^FF0000Stop AI^000000")
 			+ ":Skills:Buff items:Potions:Rest at save point:Close");
@@ -260,18 +269,28 @@ L_Buffs:
 
 // ---------------------------------------------------------------------------
 // Potions: chosen from the healing items in the inventory
-// callsub L_PotionText, <item var>, <percent var>, <default percent>
+// callsub L_PotionText, <item list var>, <old single item var>, <percent var>, <default percent>
 L_PotionText:
-	if (getarg(1) < 0)
+	if (getarg(2) < 0)
 		return "off";
-	.@pct = getarg(1) ? getarg(1) : getarg(2);
-	return (getarg(0) ? getitemname(getarg(0)) : "best in inventory") + " below " + .@pct + "%";
+	.@pct = getarg(2) ? getarg(2) : getarg(3);
+	.@names$ = "";
+	if (getarg(0) != "") {
+		explode(.@ids$, getarg(0), ",");
+		for (.@i = 0; .@i < getarraysize(.@ids$); .@i++)
+			.@names$ += (.@i ? ", " : "") + getitemname(atoi(.@ids$[.@i]));
+	} else if (getarg(1)) {
+		.@names$ = getitemname(getarg(1));
+	} else {
+		.@names$ = "best in inventory";
+	}
+	return .@names$ + " below " + .@pct + "%";
 
 L_Potions:
 	while (1) {
 		mes "[AI Control - Potions]";
-		mes "HP: " + callsub(L_PotionText, AI_HPPOT, AI_HPPCT, 50);
-		mes "SP: " + callsub(L_PotionText, AI_SPPOT, AI_SPPCT, 20);
+		mes "HP: " + callsub(L_PotionText, AI_HPPOTS$, AI_HPPOT, AI_HPPCT, 50);
+		mes "SP: " + callsub(L_PotionText, AI_SPPOTS$, AI_SPPOT, AI_SPPCT, 20);
 		.@c = select("HP potion:SP potion:Back");
 		if (.@c == 3)
 			return;
@@ -425,7 +444,7 @@ L_Start:
 	end;
 
 OnInit:
-	.item = 990001; // AI Control
+	.item = 7350; // AI Control (the "Pass" item, made usable in db/import/item_db.yml)
 	// Never offered as buff items: Fly Wing, Butterfly Wing, Dead Branch, Bloody Branch, Old Card Album
 	setarray .skip_items, 601, 602, 604, 12103, 616;
 	// PvP maps offered in PvP mode
