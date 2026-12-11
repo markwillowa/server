@@ -76,6 +76,9 @@ void autoai_parse_window(int32 fd, map_session_data* sd);
 bool autoai_return_set(map_session_data& sd, int32 minutes, char* error, size_t error_len);
 int32 autoai_return_get(map_session_data& sd);
 
+/// Re-reads the GM settings (conf/autoai_athena.conf): storage command, storage NPCs, how supplies are refilled
+void autoai_reload_conf();
+
 void do_init_autoai();
 void do_final_autoai();
 

@@ -1,0 +1,1 @@
+// Auto AI: your own settings, see conf/autoai_athena.conf

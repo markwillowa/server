@@ -80,7 +80,7 @@ static const t_itemid AI_ITEM_CONTROL = 7350;
 
 // Used best first
 static const t_itemid ai_hp_potions[] = { 547, 504, 546, 503, 545, 502, 501 }; // Condensed White, White, Condensed Yellow, Yellow, Condensed Red, Orange, Red
-static const t_itemid ai_sp_potions[] = { 505 }; // Blue Potion
+static const t_itemid ai_sp_potions[] = { 505, 11502 }; // Blue Potion, Light Blue Potion
 // Bought when the list is empty and nothing better is set: cheapest that shops sell
 static const t_itemid ai_hp_buy_default[] = { 501, 502, 503, 504 };
 static const t_itemid ai_sp_buy_default[] = { 505, 11502 }; // Blue Potion, Light Blue Potion
@@ -180,8 +180,38 @@ enum e_autoai_opt : uint8 {
 	AIOPT_REMOTE,       // roam: emotes
 	AIOPT_RNPC,         // roam: walk up to NPCs and look at them
 	AIOPT_RMAPS,        // roam: wander through warps to other maps
+	// Supplies: where to get them when they run out, see e_autoai_get (the GM sets what each way may do)
+	AIOPT_HPGET,
+	AIOPT_SPGET,
+	AIOPT_FLYGET,
+	AIOPT_BWINGGET,
+	AIOPT_AMMOGET,
+	AIOPT_BUYFLY,       // keep this many Fly Wings (0 = off)
+	AIOPT_BUYBWING,     // keep this many Butterfly Wings (0 = off)
+	AIOPT_BUYAMMO,      // keep this many arrows / bullets of the kind last equipped (0 = off)
 	AIOPT_MAX
 };
+
+// How the player wants a supply refilled (AIOPT_*GET)
+enum e_autoai_get : uint8 {
+	AIGET_AUTO = 0,     // as the GM set it in conf/autoai_athena.conf (storage first, then a shop, by default)
+	AIGET_STORAGE,      // storage only
+	AIGET_SHOP,         // shop only
+	AIGET_OFF,
+};
+
+// Things the AI keeps a stock of
+enum e_autoai_supply : uint8 {
+	SUPPLY_HP = 0,
+	SUPPLY_SP,
+	SUPPLY_FLYWING,
+	SUPPLY_BWING,
+	SUPPLY_AMMO,
+	SUPPLY_MAX
+};
+static const char* ai_supply_key[SUPPLY_MAX] = { "hp", "sp", "flywing", "butterflywing", "ammo" };
+static const char* ai_supply_name[SUPPLY_MAX] = { "HP potions", "SP potions", "Fly Wings", "Butterfly Wings", "ammunition" };
+static const e_autoai_opt ai_supply_get_opt[SUPPLY_MAX] = { AIOPT_HPGET, AIOPT_SPGET, AIOPT_FLYGET, AIOPT_BWINGGET, AIOPT_AMMOGET };
 
 struct s_autoai_opt_info {
 	const char* key;
@@ -216,7 +246,34 @@ static const s_autoai_opt_info ai_opt_info[AIOPT_MAX] = {
 	{ "remote", 1, 0, 1 },
 	{ "rnpc", 1, 0, 1 },
 	{ "rmaps", 0, 0, 1 },
+	{ "hpget", AIGET_AUTO, 0, AIGET_OFF },
+	{ "spget", AIGET_AUTO, 0, AIGET_OFF },
+	{ "flyget", AIGET_AUTO, 0, AIGET_OFF },
+	{ "bwingget", AIGET_AUTO, 0, AIGET_OFF },
+	{ "ammoget", AIGET_AUTO, 0, AIGET_OFF },
+	{ "buyfly", 0, 0, 200 },
+	{ "buybwing", 0, 0, 50 },
+	{ "buyammo", 500, 0, 5000 },
 };
+
+// --- Game Master settings (conf/autoai_athena.conf) -----------------------------
+
+enum e_autoai_source : uint8 {
+	SOURCE_STORAGE = 0,
+	SOURCE_SHOP,
+};
+
+struct s_autoai_supply_conf {
+	std::vector<e_autoai_source> sources; // Tried in this order; empty: the AI never refills it
+	std::vector<std::string> shops;       // "savepoint", "all", or NPC names ("name" or "name@map")
+};
+
+struct s_autoai_conf {
+	std::string storage_command;          // Atcommand (without @) that opens the storage anywhere, "" = never
+	std::vector<std::string> storage_npcs; // NPCs that open the storage, besides Kafras
+	s_autoai_supply_conf supply[SUPPLY_MAX];
+};
+static s_autoai_conf autoai_conf;
 
 // --- State --------------------------------------------------------------------
 
@@ -310,6 +367,9 @@ struct s_autoai_errand {
 	t_tick started;
 	t_itemid item;     // Buying
 	int32 amount;
+	e_autoai_supply supply; // Buying / taking from the storage: what ran out
+	bool store_loot;   // At the storage: put the loot away
+	bool for_supply;   // At the storage: the trip is for `supply` (the loot is stored only on the way)
 	std::string reason;
 };
 
@@ -366,7 +426,9 @@ struct s_autoai {
 	// Travel and errands
 	s_autoai_travel travel;
 	s_autoai_errand errand;
-	t_tick no_kafra_until, no_hpshop_until, no_spshop_until;
+	t_tick no_kafra_until;
+	t_tick no_supply_until[SUPPLY_MAX]; // Could not refill it: do not try again before this
+	t_itemid ammo_id;                   // Ammunition last seen equipped (refilled when it runs out)
 	// Roam
 	e_autoai_roam_act roam_act;
 	t_tick roam_until;
@@ -417,6 +479,12 @@ static bool autoai_is_plant(const mob_data& md) {
 
 static int32 autoai_percent(uint32 value, uint32 max) {
 	return max > 0 ? static_cast<int32>(static_cast<int64>(value) * 100 / max) : 100;
+}
+
+/// At the major overweight rate (90% by default) a player cannot attack or use skills. The official
+/// client refuses to; the server does not check normal attacks, so the AI must not try.
+static bool autoai_heavy(map_session_data& sd) {
+	return sd.sc.getSCE(SC_WEIGHT90) != nullptr || pc_getpercentweight(sd) >= battle_config.major_overweight_rate;
 }
 
 static bool autoai_can_warp(const map_session_data& sd) {
@@ -1179,6 +1247,34 @@ static bool autoai_is_pvp_npc(const npc_data* nd) {
 	return nd->subtype == NPCTYPE_SCRIPT && autoai_name_has(nd->name, "pvp");
 }
 
+/// NPC named in the GM settings: "name" (shown name or unique name) or "name@map"
+static bool autoai_npc_named(const npc_data* nd, const std::string& entry) {
+	std::string name = entry, map;
+	size_t at = entry.find('@');
+	if (at != std::string::npos) {
+		name = entry.substr(0, at);
+		map = entry.substr(at + 1);
+	}
+	if (!map.empty()) {
+		map_data* mapdata = map_getmapdata(nd->m);
+		if (mapdata == nullptr || strcmpi(mapdata->name, map.c_str()) != 0)
+			return false;
+	}
+	std::string shown(nd->name);
+	shown = shown.substr(0, shown.find('#'));
+	return !strcmpi(shown.c_str(), name.c_str()) || !strcmpi(nd->name, name.c_str()) || !strcmpi(nd->exname, name.c_str());
+}
+
+/// Kafras, and the storage NPCs the GM named
+static bool autoai_is_storage_npc(const npc_data* nd) {
+	if (autoai_is_kafra(nd))
+		return true;
+	for (const auto& entry : autoai_conf.storage_npcs)
+		if (autoai_npc_named(nd, entry))
+			return true;
+	return false;
+}
+
 /// Shop price for an item, 0 if the shop does not sell it
 static int32 autoai_shop_price(map_session_data& sd, const npc_data* nd, t_itemid item) {
 	if (nd->subtype != NPCTYPE_SHOP)
@@ -1297,6 +1393,8 @@ bool autoai_start(map_session_data& sd, e_autoai_mode mode, bool keep_offline, c
 	ai.home_y = go ? -1 : sd.y;
 	ai.roam_until = tick;
 	ai.next_chat = tick + rnd_value(30000, 90000);
+	if (sd.equip_index[EQI_AMMO] >= 0)
+		ai.ammo_id = sd.inventory.u.items_inventory[sd.equip_index[EQI_AMMO]].nameid;
 
 	auto& entry = autoai_db.emplace(sd.id, std::move(ai)).first->second;
 	pc_setglobalreg(&sd, add_str(AI_LOGOUT_STOP_VAR), keep_offline ? 0 : 1);
@@ -1516,7 +1614,7 @@ bool autoai_potion_set(map_session_data& sd, bool sp, const std::vector<t_itemid
 	if (it != autoai_db.end()) {
 		autoai_potion_load(sd, it->second);
 		// New potions may be on sale somewhere
-		it->second.no_hpshop_until = it->second.no_spshop_until = 0;
+		std::fill(std::begin(it->second.no_supply_until), std::end(it->second.no_supply_until), 0);
 	}
 	return true;
 }
@@ -1659,8 +1757,8 @@ static const char* autoai_errand_text(const s_autoai& ai) {
 		case ERRAND_PVP: return "Going to the PvP arena";
 		case ERRAND_HOME_STOP: return "Going home to stop";
 		case ERRAND_REST: return ai.errand.there ? "Resting at the save point" : "Going to the save point to rest";
-		case ERRAND_STORAGE: return ai.errand.there ? "Storing items" : "Going to a Kafra";
-		case ERRAND_BUY: return ai.errand.there ? "Buying potions" : "Going to a shop";
+		case ERRAND_STORAGE: return ai.errand.there ? "At the storage" : "Going to the storage";
+		case ERRAND_BUY: return ai.errand.there ? "Buying supplies" : "Going to a shop";
 		default: return "";
 	}
 }
@@ -1732,10 +1830,8 @@ static void autoai_errand_back(map_session_data& sd, s_autoai& ai) {
 		ai.errand = {};
 }
 
-/// Puts the loot in storage. Keeps equipped, favorite and usable items.
-static int32 autoai_store_items(map_session_data& sd) {
-	if (storage_storageopen(&sd) != 0)
-		return -1;
+/// Puts the loot in the (open) storage. Keeps equipped, favorite and usable items.
+static int32 autoai_store_loot(map_session_data& sd) {
 	int32 stored = 0;
 	for (int32 i = 0; i < MAX_INVENTORY; i++) {
 		const item& it = sd.inventory.u.items_inventory[i];
@@ -1757,7 +1853,6 @@ static int32 autoai_store_items(map_session_data& sd) {
 		if (sd.inventory.u.items_inventory[i].nameid == 0 || sd.inventory.u.items_inventory[i].amount < before)
 			stored++;
 	}
-	storage_storageclose(&sd);
 	return stored;
 }
 
@@ -1787,33 +1882,269 @@ static int32 autoai_buy_items(map_session_data& sd, npc_data* nd, t_itemid item,
 	return n;
 }
 
-/// Finds a shop selling one of the potions and starts the trip. False if no shop sells any.
-static bool autoai_start_buy(map_session_data& sd, s_autoai& ai, bool sp) {
-	std::vector<t_itemid> wanted = sp ? ai.sp_items : ai.hp_items;
-	if (wanted.empty()) {
-		for (t_itemid id : sp ? std::vector<t_itemid>(std::begin(ai_sp_buy_default), std::end(ai_sp_buy_default))
-			: std::vector<t_itemid>(std::begin(ai_hp_buy_default), std::end(ai_hp_buy_default)))
-			wanted.push_back(id);
-	}
-	int32 amount = ai.opt[sp ? AIOPT_BUYSP : AIOPT_BUYHP];
-	if (amount <= 0)
-		amount = AI_BUY_DEFAULT;
+// --- Supplies (potions, wings, ammunition) ----------------------------------------
 
-	for (t_itemid item : wanted) {
-		npc_data* nd = autoai_find_npc(sd, [&](const npc_data* n) { return autoai_shop_price(sd, n, item) > 0; });
+/// Weapons that shoot the equipped ammunition
+static bool autoai_uses_ammo(const map_session_data& sd) {
+	switch (sd.status.weapon) {
+		case W_BOW:
+		case W_REVOLVER:
+		case W_RIFLE:
+		case W_GATLING:
+		case W_SHOTGUN:
+		case W_GRENADE:
+			return true;
+		default:
+			return false;
+	}
+}
+
+/// Remembers the equipped ammunition; equips more of it from the bag when it ran out
+static void autoai_check_ammo(map_session_data& sd, s_autoai& ai) {
+	int16 idx = sd.equip_index[EQI_AMMO];
+	if (idx >= 0) {
+		ai.ammo_id = sd.inventory.u.items_inventory[idx].nameid;
+		return;
+	}
+	if (ai.ammo_id == 0 || !autoai_uses_ammo(sd))
+		return;
+	int16 bag = pc_search_inventory(&sd, ai.ammo_id);
+	if (bag >= 0)
+		pc_equipitem(&sd, bag, EQP_AMMO);
+}
+
+/// Items that count as the supply, best first. `buying`: the cheap ones shops sell when the list is empty.
+static std::vector<t_itemid> autoai_supply_items(const s_autoai& ai, e_autoai_supply s, bool buying) {
+	switch (s) {
+		case SUPPLY_HP:
+			if (!ai.hp_items.empty())
+				return ai.hp_items;
+			return buying ? std::vector<t_itemid>(std::begin(ai_hp_buy_default), std::end(ai_hp_buy_default))
+				: std::vector<t_itemid>(std::begin(ai_hp_potions), std::end(ai_hp_potions));
+		case SUPPLY_SP:
+			if (!ai.sp_items.empty())
+				return ai.sp_items;
+			return buying ? std::vector<t_itemid>(std::begin(ai_sp_buy_default), std::end(ai_sp_buy_default))
+				: std::vector<t_itemid>(std::begin(ai_sp_potions), std::end(ai_sp_potions));
+		case SUPPLY_FLYWING:
+			return { AI_ITEM_FLYWING };
+		case SUPPLY_BWING:
+			return { AI_ITEM_BUTTERFLYWING };
+		case SUPPLY_AMMO:
+			if (ai.ammo_id != 0)
+				return { ai.ammo_id };
+			return {};
+		default:
+			return {};
+	}
+}
+
+/// How many to keep (0: the AI does not refill it)
+static int32 autoai_supply_want(map_session_data& sd, const s_autoai& ai, e_autoai_supply s) {
+	if (ai.opt[ai_supply_get_opt[s]] == AIGET_OFF || autoai_conf.supply[s].sources.empty())
+		return 0;
+	switch (s) {
+		case SUPPLY_HP:
+			if (ai.hp_pct <= 0)
+				return 0;
+			if (ai.opt[AIOPT_BUYHP] > 0)
+				return ai.opt[AIOPT_BUYHP];
+			return ai.opt[AIOPT_NOPOTS] == 2 ? AI_BUY_DEFAULT : 0;
+		case SUPPLY_SP:
+			return ai.sp_pct > 0 ? ai.opt[AIOPT_BUYSP] : 0;
+		case SUPPLY_FLYWING:
+			return ai.opt[AIOPT_BUYFLY];
+		case SUPPLY_BWING:
+			return ai.opt[AIOPT_BUYBWING];
+		case SUPPLY_AMMO:
+			return (ai.ammo_id != 0 && autoai_uses_ammo(sd)) ? ai.opt[AIOPT_BUYAMMO] : 0;
+		default:
+			return 0;
+	}
+}
+
+static int32 autoai_supply_have(map_session_data& sd, const s_autoai& ai, e_autoai_supply s) {
+	int32 n = 0;
+	for (t_itemid id : autoai_supply_items(ai, s, false))
+		n += autoai_count_item(sd, id);
+	return n;
+}
+
+/// Ways to refill the supply, in order: the GM's order, narrowed to the player's pick
+static std::vector<e_autoai_source> autoai_supply_sources(const s_autoai& ai, e_autoai_supply s) {
+	std::vector<e_autoai_source> out;
+	int32 get = ai.opt[ai_supply_get_opt[s]];
+	for (e_autoai_source src : autoai_conf.supply[s].sources) {
+		if ((get == AIGET_STORAGE && src != SOURCE_STORAGE) || (get == AIGET_SHOP && src != SOURCE_SHOP))
+			continue;
+		out.push_back(src);
+	}
+	return out;
+}
+
+/// The storage command (@storage by default) is on this server and the player's group may use it
+static bool autoai_storage_anywhere(map_session_data& sd) {
+	return !autoai_conf.storage_command.empty() && !sd.storage.lock
+		&& pc_can_use_command(&sd, autoai_conf.storage_command.c_str(), COMMAND_ATCOMMAND);
+}
+
+static int32 autoai_storage_count(map_session_data& sd, t_itemid id) {
+	int32 n = 0;
+	for (size_t i = 0; i < ARRAYLENGTH(sd.storage.u.items_storage); i++)
+		if (sd.storage.u.items_storage[i].nameid == id)
+			n += sd.storage.u.items_storage[i].amount;
+	return n;
+}
+
+/// Takes up to `amount` of the item out of the (open) storage, without going past AI_BUY_WEIGHT
+static int32 autoai_storage_take(map_session_data& sd, t_itemid id, int32 amount) {
+	std::shared_ptr<item_data> idb = item_db.find(id);
+	if (idb == nullptr)
+		return 0;
+	if (idb->weight > 0) {
+		int64 room = static_cast<int64>(sd.max_weight) * AI_BUY_WEIGHT / 100 - sd.weight;
+		amount = static_cast<int32>(std::min<int64>(amount, std::max<int64>(0, room / idb->weight)));
+	}
+	int32 got = 0;
+	for (size_t i = 0; i < ARRAYLENGTH(sd.storage.u.items_storage) && got < amount; i++) {
+		const item& it = sd.storage.u.items_storage[i];
+		if (it.nameid != id || it.amount <= 0)
+			continue;
+		int32 before = autoai_count_item(sd, id);
+		storage_storageget(&sd, &sd.storage, static_cast<int32>(i), std::min<int32>(it.amount, amount - got));
+		int32 n = autoai_count_item(sd, id) - before;
+		if (n <= 0)
+			break; // Bag full
+		got += n;
+	}
+	return got;
+}
+
+/// At the storage (a Kafra, or the storage command): puts the loot away if asked, then takes out
+/// what the supplies lack. Returns the loot stacks stored, -1 if the storage did not open.
+static int32 autoai_storage_visit(map_session_data& sd, s_autoai& ai, bool store_loot, int32& taken) {
+	taken = 0;
+	if (storage_storageopen(&sd) != 0)
+		return -1;
+	int32 stored = store_loot ? autoai_store_loot(sd) : 0;
+	for (int32 i = 0; i < SUPPLY_MAX; i++) {
+		e_autoai_supply s = static_cast<e_autoai_supply>(i);
+		std::vector<e_autoai_source> src = autoai_supply_sources(ai, s);
+		if (std::find(src.begin(), src.end(), SOURCE_STORAGE) == src.end())
+			continue;
+		int32 want = autoai_supply_want(sd, ai, s);
+		int32 have = autoai_supply_have(sd, ai, s);
+		for (t_itemid id : autoai_supply_items(ai, s, false)) {
+			if (have >= want)
+				break;
+			int32 n = autoai_storage_take(sd, id, want - have);
+			have += n;
+			taken += n;
+		}
+	}
+	storage_storageclose(&sd);
+	autoai_check_ammo(sd, ai);
+	return stored;
+}
+
+/// A shop for the supply, by the GM's shop rules in order ("savepoint", "all", NPC names):
+/// the first rule with a shop that sells one of the items at a price the player can pay
+static npc_data* autoai_find_shop(map_session_data& sd, e_autoai_supply s, const std::vector<t_itemid>& items, t_itemid& item_out) {
+	static const std::vector<std::string> any = { "all" };
+	const std::vector<std::string>& rules = autoai_conf.supply[s].shops.empty() ? any : autoai_conf.supply[s].shops;
+	int16 save_m = autoai_save_m(sd);
+	for (const std::string& rule : rules) {
+		for (t_itemid item : items) {
+			npc_data* nd = autoai_find_npc(sd, [&](const npc_data* n) {
+				int32 price = autoai_shop_price(sd, n, item);
+				if (price <= 0 || price > static_cast<int32>(sd.status.zeny))
+					return false;
+				if (!strcmpi(rule.c_str(), "all"))
+					return true;
+				if (!strcmpi(rule.c_str(), "savepoint"))
+					return n->m == save_m;
+				return autoai_npc_named(n, rule);
+			});
+			if (nd != nullptr) {
+				item_out = item;
+				return nd;
+			}
+		}
+	}
+	return nullptr;
+}
+
+/// Refills one supply the first way that works. True if it did or set off to.
+static bool autoai_restock_one(map_session_data& sd, s_autoai& ai, e_autoai_supply s, int32 want, t_tick tick) {
+	char reason[CHAT_SIZE_MAX];
+	for (e_autoai_source src : autoai_supply_sources(ai, s)) {
+		if (src == SOURCE_STORAGE) {
+			bool stored = false;
+			for (t_itemid id : autoai_supply_items(ai, s, false))
+				stored |= autoai_storage_count(sd, id) > 0;
+			if (!stored)
+				continue;
+			if (autoai_storage_anywhere(sd)) {
+				int32 taken = 0;
+				autoai_storage_visit(sd, ai, false, taken);
+				if (taken > 0 && autoai_supply_have(sd, ai, s) > 0) {
+					safesnprintf(reason, sizeof(reason), "AI: took %s from the storage (@%s).", ai_supply_name[s], autoai_conf.storage_command.c_str());
+					autoai_message(sd, reason);
+					return true;
+				}
+				continue;
+			}
+			if (DIFF_TICK(tick, ai.no_kafra_until) < 0)
+				continue;
+			npc_data* nd = autoai_find_npc(sd, autoai_is_storage_npc);
+			if (nd == nullptr) {
+				ai.no_kafra_until = tick + AI_ERRAND_RETRY;
+				continue;
+			}
+			safesnprintf(reason, sizeof(reason), "out of %s, getting more from the storage", ai_supply_name[s]);
+			autoai_errand(sd, ai, ERRAND_STORAGE, reason);
+			ai.errand.npc_id = nd->id;
+			ai.errand.supply = s;
+			ai.errand.for_supply = true;
+			ai.errand.store_loot = ai.opt[AIOPT_OVERWEIGHT] == 2; // On the way anyway
+			autoai_goto(sd, ai, nd->m, nd->x, nd->y, 2, true);
+			return true;
+		}
+		t_itemid item = 0;
+		npc_data* nd = autoai_find_shop(sd, s, autoai_supply_items(ai, s, true), item);
 		if (nd == nullptr)
 			continue;
-		if (autoai_shop_price(sd, nd, item) > static_cast<int32>(sd.status.zeny))
-			continue;
 		std::shared_ptr<item_data> id = item_db.find(item);
-		char reason[CHAT_SIZE_MAX];
-		safesnprintf(reason, sizeof(reason), "out of %s potions, going to buy %s", sp ? "SP" : "HP", id ? id->ename.c_str() : "potions");
+		safesnprintf(reason, sizeof(reason), "out of %s, going to buy %s", ai_supply_name[s], id ? id->ename.c_str() : "more");
 		autoai_errand(sd, ai, ERRAND_BUY, reason);
 		ai.errand.npc_id = nd->id;
 		ai.errand.item = item;
-		ai.errand.amount = amount;
+		ai.errand.amount = want;
+		ai.errand.supply = s;
 		autoai_goto(sd, ai, nd->m, nd->x, nd->y, 2, true);
 		return true;
+	}
+	return false;
+}
+
+/// Something the AI keeps a stock of ran out: refill it the ways the GM allows and the player
+/// picked (storage, a shop). Returns true if it refilled on the spot or set off.
+static bool autoai_restock(map_session_data& sd, s_autoai& ai, t_tick tick) {
+	autoai_check_ammo(sd, ai);
+	for (int32 i = 0; i < SUPPLY_MAX; i++) {
+		e_autoai_supply s = static_cast<e_autoai_supply>(i);
+		if (DIFF_TICK(tick, ai.no_supply_until[s]) < 0)
+			continue;
+		int32 want = autoai_supply_want(sd, ai, s);
+		if (want <= 0 || autoai_supply_have(sd, ai, s) > 0)
+			continue;
+		if (autoai_restock_one(sd, ai, s, want, tick))
+			return true;
+		ai.no_supply_until[s] = tick + AI_ERRAND_RETRY;
+		char msg[CHAT_SIZE_MAX];
+		safesnprintf(msg, sizeof(msg), "AI: out of %s and no storage or shop has them; trying again in %d minutes.",
+			ai_supply_name[s], static_cast<int32>(AI_ERRAND_RETRY / 60000));
+		autoai_message(sd, msg);
 	}
 	return false;
 }
@@ -1841,7 +2172,7 @@ static bool autoai_errand_tick(map_session_data& sd, s_autoai& ai, t_tick tick) 
 					ai.no_kafra_until = tick + AI_ERRAND_RETRY;
 					break;
 				case ERRAND_BUY:
-					ai.no_hpshop_until = ai.no_spshop_until = tick + AI_ERRAND_RETRY;
+					ai.no_supply_until[e.supply] = tick + AI_ERRAND_RETRY;
 					break;
 				default:
 					break;
@@ -1911,17 +2242,25 @@ static bool autoai_errand_tick(map_session_data& sd, s_autoai& ai, t_tick tick) 
 		}
 
 		case ERRAND_STORAGE: {
-			int32 n = autoai_store_items(sd);
+			bool store = e.store_loot;
+			e_autoai_supply supply = e.supply;
+			bool for_supply = e.for_supply;
+			int32 taken = 0;
+			int32 n = autoai_storage_visit(sd, ai, store, taken);
 			char msg[CHAT_SIZE_MAX];
 			if (n < 0)
 				safestrncpy(msg, "AI: the storage could not be opened.", sizeof(msg));
+			else if (store)
+				safesnprintf(msg, sizeof(msg), "AI: stored %d item(s), took %d supplies.", n, taken);
 			else
-				safesnprintf(msg, sizeof(msg), "AI: stored %d item(s) at the Kafra.", n);
+				safesnprintf(msg, sizeof(msg), "AI: took %d item(s) from the storage.", taken);
 			autoai_message(sd, msg);
-			if (n <= 0 || pc_getpercentweight(sd) >= ai.opt[AIOPT_LOOTWEIGHT]) {
+			if (store && !for_supply && (n <= 0 || pc_getpercentweight(sd) >= ai.opt[AIOPT_LOOTWEIGHT])) {
 				autoai_stop(sd, "storage full or nothing could be stored");
 				return true;
 			}
+			if (for_supply && autoai_supply_have(sd, ai, supply) <= 0)
+				ai.no_supply_until[supply] = tick + AI_ERRAND_RETRY; // Not there after all: try a shop next time
 			autoai_errand_back(sd, ai);
 			return true;
 		}
@@ -1931,12 +2270,13 @@ static bool autoai_errand_tick(map_session_data& sd, s_autoai& ai, t_tick tick) 
 			int32 n = nd != nullptr ? autoai_buy_items(sd, nd, e.item, e.amount) : 0;
 			char msg[CHAT_SIZE_MAX];
 			std::shared_ptr<item_data> id = item_db.find(e.item);
-			safesnprintf(msg, sizeof(msg), "AI: bought %d %s.", n, id ? id->ename.c_str() : "potions");
+			safesnprintf(msg, sizeof(msg), "AI: bought %d %s.", n, id ? id->ename.c_str() : "items");
 			autoai_message(sd, msg);
 			if (n <= 0) {
 				// Cannot pay or carry them: do not come back for this
-				ai.no_hpshop_until = ai.no_spshop_until = tick + AI_ERRAND_RETRY;
+				ai.no_supply_until[e.supply] = tick + AI_ERRAND_RETRY;
 			}
+			autoai_check_ammo(sd, ai);
 			autoai_errand_back(sd, ai);
 			return true;
 		}
@@ -2213,6 +2553,8 @@ static int32 autoai_use_attack_skill(map_session_data& sd, s_autoai& ai, const s
 }
 
 static bool autoai_engage(map_session_data& sd, s_autoai& ai, block_list* target, t_tick tick) {
+	if (autoai_heavy(sd))
+		return false; // 90% weight: no attacks, no skills
 	bool has_attack = std::any_of(ai.skills.begin(), ai.skills.end(), [](const s_autoai_skill& s) { return s.id == 0; });
 
 	// Errand fights and plants (1 damage per hit) use normal attacks only
@@ -2600,6 +2942,10 @@ static bool autoai_rest(map_session_data& sd, s_autoai& ai, t_tick tick) {
 
 /// Looks for a monster attacking us (on errands and while roaming). Returns true while fighting.
 static bool autoai_fight_back(map_session_data& sd, s_autoai& ai, t_tick tick) {
+	if (autoai_heavy(sd)) {
+		ai.target_id = 0; // Cannot fight at 90% weight: keep walking
+		return false;
+	}
 	block_list* target = ai.target_id ? map_id2bl(ai.target_id) : nullptr;
 	if (target != nullptr && !autoai_valid_target(sd, ai, target))
 		target = nullptr;
@@ -2697,23 +3043,38 @@ static void autoai_think(map_session_data& sd, s_autoai& ai, t_tick tick) {
 		return;
 	}
 
-	// Weight
+	// Weight. At 90% (major overweight) it cannot fight at all: never hunt on.
+	bool heavy = autoai_heavy(sd);
 	int32 weight = pc_getpercentweight(sd);
-	if (weight >= AI_STOP_WEIGHT_PERCENT || (ai.opt[AIOPT_OVERWEIGHT] == 2 && weight >= ai.opt[AIOPT_LOOTWEIGHT])) {
+	if (heavy || (ai.opt[AIOPT_OVERWEIGHT] == 2 && weight >= ai.opt[AIOPT_LOOTWEIGHT])) {
 		switch (ai.opt[AIOPT_OVERWEIGHT]) {
 			case 2:
+				if (autoai_storage_anywhere(sd)) {
+					// The server has @storage (or the GM's storage command): store right here
+					int32 taken = 0;
+					int32 n = autoai_storage_visit(sd, ai, true, taken);
+					if (n > 0 && pc_getpercentweight(sd) < ai.opt[AIOPT_LOOTWEIGHT]) {
+						char msg[CHAT_SIZE_MAX];
+						safesnprintf(msg, sizeof(msg), "AI: stored %d item(s) with @%s.", n, autoai_conf.storage_command.c_str());
+						autoai_message(sd, msg);
+						return;
+					}
+					autoai_stop(sd, "storage full or nothing could be stored");
+					return;
+				}
 				if (DIFF_TICK(tick, ai.no_kafra_until) >= 0) {
-					npc_data* kafra = autoai_find_npc(sd, autoai_is_kafra);
+					npc_data* kafra = autoai_find_npc(sd, autoai_is_storage_npc);
 					if (kafra != nullptr) {
 						autoai_errand(sd, ai, ERRAND_STORAGE, "bag is heavy, going to store items at a Kafra");
 						ai.errand.npc_id = kafra->id;
+						ai.errand.store_loot = true;
 						autoai_goto(sd, ai, kafra->m, kafra->x, kafra->y, 2, true);
 						return;
 					}
 					ai.no_kafra_until = tick + AI_ERRAND_RETRY;
 					autoai_message(sd, "AI: no Kafra found to store items.");
 				}
-				if (weight < AI_STOP_WEIGHT_PERCENT)
+				if (!heavy)
 					break; // Below 90%: keep going, without looting
 				[[fallthrough]];
 			case 1:
@@ -2734,18 +3095,9 @@ static void autoai_think(map_session_data& sd, s_autoai& ai, t_tick tick) {
 	if (autoai_potions(sd, ai, tick))
 		return;
 
-	// Out of potions: buy more (if a shop sells them), or go home
-	bool buy_hp = ai.opt[AIOPT_BUYHP] > 0 || ai.opt[AIOPT_NOPOTS] == 2;
-	if (ai.hp_pct > 0 && buy_hp && DIFF_TICK(tick, ai.no_hpshop_until) >= 0 && autoai_no_potions(sd, ai, false)) {
-		if (autoai_start_buy(sd, ai, false))
-			return;
-		ai.no_hpshop_until = tick + AI_ERRAND_RETRY; // No shop sells them: carry on
-	}
-	if (ai.sp_pct > 0 && ai.opt[AIOPT_BUYSP] > 0 && DIFF_TICK(tick, ai.no_spshop_until) >= 0 && autoai_no_potions(sd, ai, true)) {
-		if (autoai_start_buy(sd, ai, true))
-			return;
-		ai.no_spshop_until = tick + AI_ERRAND_RETRY;
-	}
+	// Out of potions, wings or ammunition: take more from the storage or buy them; else go home
+	if (autoai_restock(sd, ai, tick))
+		return;
 	if (ai.opt[AIOPT_NOPOTS] == 1 && ai.hp_pct > 0 && autoai_percent(sd.battle_status.hp, sd.battle_status.max_hp) < ai.hp_pct
 		&& autoai_no_potions(sd, ai, false)) {
 		autoai_errand(sd, ai, ERRAND_HOME_STOP, "out of potions, going home");
@@ -2979,6 +3331,23 @@ static std::string autoai_window_state(map_session_data& sd) {
 	out += "roamchat=" + chat + "\n";
 	out += "deaths=" + std::to_string(running != autoai_db.end() ? running->second.deaths : 0) + "\n";
 
+	// Supplies: what the GM allows, whether the storage opens anywhere, the ammunition in use
+	out += "storagecmd=" + std::string(autoai_storage_anywhere(sd) ? autoai_conf.storage_command : "") + "\n";
+	std::string supply;
+	for (int32 i = 0; i < SUPPLY_MAX; i++) {
+		std::string src, shops;
+		for (e_autoai_source x : autoai_conf.supply[i].sources)
+			src += (src.empty() ? "" : ",") + std::string(x == SOURCE_STORAGE ? "storage" : "shop");
+		for (const auto& shop : autoai_conf.supply[i].shops)
+			shops += (shops.empty() ? "" : ",") + shop;
+		supply += (supply.empty() ? "" : ";") + std::string(ai_supply_key[i]) + ":" + src + "|" + shops;
+	}
+	out += "supply=" + supply + "\n";
+	t_itemid ammo = running != autoai_db.end() ? running->second.ammo_id : 0;
+	if (sd.equip_index[EQI_AMMO] >= 0)
+		ammo = sd.inventory.u.items_inventory[sd.equip_index[EQI_AMMO]].nameid;
+	out += "ammo=" + std::to_string(ammo) + "," + std::to_string(autoai_uses_ammo(sd) ? 1 : 0) + "\n";
+
 	// Every monster on the map the AI hunts on: its spawns, plus what is alive now (script and
 	// event monsters too). That is the running hunt's map, else the map picked in the window,
 	// else where the player stands (a town only has event monsters, often bosses).
@@ -2995,16 +3364,28 @@ static std::string autoai_window_state(map_session_data& sd) {
 	out += "listmap=" + std::string(mapdata != nullptr ? mapdata->name : "") + "\n";
 	out += "maplist=\n";
 	if (mapdata != nullptr) {
-		std::vector<s_autoai_mobcount> counts; // in spawn order
+		std::vector<s_autoai_mobcount> counts;
+		// Every permanent spawn of the map, from the spawn index @whereis uses. It holds all of
+		// them, spawned or not: with dynamic_mobs a map nobody is on has only its bosses alive,
+		// and the map's own spawn list holds at most MAX_MOB_LIST_PER_MAP entries.
+		for (const auto& entry : mob_spawn_data) {
+			for (const spawn_info& sp : entry.second) {
+				if (sp.mapindex != mapdata->index || sp.qty <= 0)
+					continue;
+				auto it = std::find_if(counts.begin(), counts.end(), [&](const auto& c) { return c.id == entry.first; });
+				if (it == counts.end())
+					counts.push_back({ entry.first, sp.qty, 0 });
+				else
+					it->spawned += sp.qty;
+			}
+		}
+		// Spawns the index may not know (added by scripts after start-up)
 		for (int32 i = 0; i < MAX_MOB_LIST_PER_MAP; i++) {
 			const spawn_data* spawn = mapdata->moblist[i];
 			if (spawn == nullptr || spawn->id <= 0)
 				continue;
-			auto it = std::find_if(counts.begin(), counts.end(), [&](const auto& c) { return c.id == spawn->id; });
-			if (it == counts.end())
+			if (std::none_of(counts.begin(), counts.end(), [&](const auto& c) { return c.id == spawn->id; }))
 				counts.push_back({ spawn->id, spawn->num, 0 });
-			else
-				it->spawned += spawn->num;
 		}
 		map_foreachinmap(autoai_count_mob_sub, list_m, BL_MOB, &counts);
 		for (const auto& c : counts) {
@@ -3218,7 +3599,8 @@ static void autoai_window_command(map_session_data& sd, const std::string& line)
 		if (it != autoai_db.end()) {
 			std::copy(opts, opts + AIOPT_MAX, it->second.opt);
 			// A changed rule may make a shop / Kafra worth looking for again
-			it->second.no_hpshop_until = it->second.no_spshop_until = it->second.no_kafra_until = 0;
+			std::fill(std::begin(it->second.no_supply_until), std::end(it->second.no_supply_until), 0);
+			it->second.no_kafra_until = 0;
 		}
 	} else if (!strcmp(cmd, "mobs")) {
 		std::string str;
@@ -3285,7 +3667,107 @@ void autoai_parse_window(int32 fd, map_session_data* sd) {
 	autoai_window_command(*sd, std::string(text, n));
 }
 
+// --- Game Master settings ----------------------------------------------------------
+
+static const char* AUTOAI_CONF_FILE = "conf/autoai_athena.conf";
+
+static std::vector<std::string> autoai_conf_list(const char* value) {
+	std::vector<std::string> out;
+	std::string v(value);
+	size_t pos = 0;
+	while (pos <= v.size()) {
+		size_t end = v.find(',', pos);
+		std::string part = v.substr(pos, end == std::string::npos ? std::string::npos : end - pos);
+		char buf[256];
+		safestrncpy(buf, part.c_str(), sizeof(buf));
+		trim(buf);
+		if (buf[0] && strcmpi(buf, "none") && strcmpi(buf, "off"))
+			out.emplace_back(buf);
+		if (end == std::string::npos)
+			break;
+		pos = end + 1;
+	}
+	return out;
+}
+
+static void autoai_conf_defaults() {
+	autoai_conf = {};
+	autoai_conf.storage_command = "storage";
+	for (auto& s : autoai_conf.supply) {
+		s.sources = { SOURCE_STORAGE, SOURCE_SHOP };
+		s.shops = { "savepoint", "all" };
+	}
+}
+
+static bool autoai_conf_read(const char* file, bool missing_ok) {
+	FILE* fp = fopen(file, "r");
+	if (fp == nullptr) {
+		if (!missing_ok)
+			ShowWarning("autoai: '%s' not found, using the default Auto AI settings.\n", file);
+		return false;
+	}
+	char line[1024];
+	while (fgets(line, sizeof(line), fp)) {
+		trim(line);
+		if (line[0] == '\0' || (line[0] == '/' && line[1] == '/'))
+			continue;
+		char* colon = strchr(line, ':');
+		if (colon == nullptr)
+			continue;
+		*colon = '\0';
+		char* key = trim(line);
+		char* value = trim(colon + 1);
+
+		if (!strcmpi(key, "import")) {
+			autoai_conf_read(value, true);
+		} else if (!strcmpi(key, "storage_command")) {
+			std::vector<std::string> v = autoai_conf_list(value);
+			std::string cmd = v.empty() ? "" : v[0];
+			if (!cmd.empty() && (cmd[0] == '@' || cmd[0] == '#'))
+				cmd.erase(0, 1);
+			autoai_conf.storage_command = cmd;
+		} else if (!strcmpi(key, "storage_npc")) {
+			autoai_conf.storage_npcs = autoai_conf_list(value);
+		} else {
+			bool done = false;
+			for (int32 i = 0; i < SUPPLY_MAX && !done; i++) {
+				std::string k(ai_supply_key[i]);
+				if (!strcmpi(key, (k + "_from").c_str())) {
+					autoai_conf.supply[i].sources.clear();
+					for (const auto& part : autoai_conf_list(value)) {
+						if (!strcmpi(part.c_str(), "storage"))
+							autoai_conf.supply[i].sources.push_back(SOURCE_STORAGE);
+						else if (!strcmpi(part.c_str(), "shop") || !strcmpi(part.c_str(), "buy"))
+							autoai_conf.supply[i].sources.push_back(SOURCE_SHOP);
+						else
+							ShowWarning("autoai: unknown source '%s' for %s in '%s' (use storage, shop).\n", part.c_str(), key, file);
+					}
+					done = true;
+				} else if (!strcmpi(key, (k + "_shops").c_str())) {
+					autoai_conf.supply[i].shops = autoai_conf_list(value);
+					done = true;
+				}
+			}
+			if (!done)
+				ShowWarning("autoai: unknown setting '%s' in '%s'.\n", key, file);
+		}
+	}
+	fclose(fp);
+	return true;
+}
+
+/// (Re)reads conf/autoai_athena.conf and its import
+void autoai_reload_conf() {
+	autoai_conf_defaults();
+	autoai_conf_read(AUTOAI_CONF_FILE, false);
+	for (auto& ai : autoai_db) {
+		std::fill(std::begin(ai.second.no_supply_until), std::end(ai.second.no_supply_until), 0);
+		ai.second.no_kafra_until = 0;
+	}
+}
+
 void do_init_autoai() {
+	autoai_reload_conf();
 	add_timer_func_list(autoai_timer, "autoai_timer");
 	autoai_timer_id = add_timer_interval(gettick() + AI_TICK_INTERVAL, autoai_timer, 0, 0, AI_TICK_INTERVAL);
 }
